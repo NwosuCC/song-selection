@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mass Ordinaries</title>
+<meta name="theme-color" content="#8f1d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ordinaries">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday working tool for a choir director, used mid-practice on a phone
+   IDEA the workbook itself: a ruled grid with sheet tabs along the bottom, bound in hymnal crimson
+   PICTURE the live sheet (or the Sunday calendar), coloured by the liturgical season
+   COLOUR white sheet, crimson #8f1d2c binding, season colours (violet, gold, green, red) on Sundays
+   TYPE Libre Caslon Text for the name + Inter for everything, JetBrains Mono for sol-fa
+   LAYOUT slim header with sync state, sheet fills the screen, tabs fixed at the bottom; phone: rows become cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141113);--ink:light-dark(#1d1719,#efe8ea);--mute:light-dark(#655b5f,#aea3a7);--rule:light-dark(#e4dcde,#30292c);--head:light-dark(#f7f1f2,#1d181b);--red:light-dark(#8f1d2c,#d0566a);--band:light-dark(#8f1d2c,#3b1018);--soft:light-dark(#fbf6f6,#1a1619);--ok:light-dark(#2f6b3a,#7cc08a);--warn:light-dark(#9a5b00,#e0a24a);--violet:#6b3fa0;--gold:#c09a2c;--green:#2f7d47;--crimson:#b3202f;--rose:#d7799a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--band);color:#fff6f3;padding:10px max(16px,env(safe-area-inset-left)) 10px max(16px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;app-region:drag}
+header h1{font:700 22px/1.1 "Libre Caslon Text",Georgia,serif;margin:0;letter-spacing:-.01em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;app-region:no-drag}
+.chip{font-size:13px;padding:4px 10px;border-radius:20px;background:#ffffff22;color:#fff6f3;white-space:nowrap;border:0;font-family:inherit}
+button.chip{cursor:pointer;min-height:32px}
+.chip b{font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:1px}
+.dot.on{background:#7be08f}.dot.off{background:#f0b04a}
+main{flex:1;overflow:auto;padding-bottom:env(safe-area-inset-bottom);-webkit-overflow-scrolling:touch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(16px,env(safe-area-inset-left));position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--rule)}
+.bar h2{font-size:20px;margin:0 8px 0 0;font-weight:700}
+.bar .count{color:var(--mute);font-size:14px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--mute) 60%,transparent);border-radius:7px;padding:9px 10px;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.search{flex:1 1 12em;max-width:22em}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--red)}
+.btn.danger{background:transparent;color:var(--crimson);border-color:var(--crimson)}
+.btn:disabled{opacity:.45;cursor:default}
+table.sheet{border-collapse:collapse;width:100%;font-size:15px}
+.sheet th{background:var(--head);text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);padding:7px 10px;white-space:nowrap;z-index:2}
+.sheet td{border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);padding:8px 10px;vertical-align:top}
+.sheet td.n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;width:3em;background:var(--head)}
+.sheet tbody tr{cursor:pointer}
+.sheet tbody tr:hover td{background:color-mix(in srgb,var(--red) 6%,var(--bg))}
+.sheet tbody tr:hover td.n{background:var(--head)}
+.sol{font:14px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.t{font-weight:600}
+.mv{white-space:nowrap;width:1%}.mvb{font:700 18px Inter;min-width:44px;min-height:40px;margin:0 2px;border:1px solid var(--rule);border-radius:7px;background:var(--bg);color:var(--red);cursor:pointer}.mvb:disabled{opacity:.3;cursor:default}
+.sd{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9a9a9a;margin-right:6px;vertical-align:0}.sd.g{background:#2fa84f}.sd.y{background:#e0b020}.used{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.empty{padding:40px 16px;color:var(--mute);text-align:center}
+@media(max-width:720px){
+ .sheet thead{display:none}
+ .sheet,.sheet tbody,.sheet tr,.sheet td{display:block;width:auto}
+ .sheet tr{border-bottom:1px solid var(--rule);padding:10px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:8px}
+ .sheet td{border:0;padding:1px 0}
+ .sheet td.mv{grid-column:2;order:-1;margin-bottom:4px}
+ .sheet td.n{grid-row:span 10;background:none;text-align:left;padding-top:2px}
+ .sheet td:empty{display:none}
+ .sheet td[data-l]:not(.t):not(.n)::before{content:attr(data-l) " · ";color:var(--mute);font-size:13px}
+}
+nav.tabs{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--head);border-bottom:1px solid var(--rule);padding:0 max(8px,env(safe-area-inset-left));scroll-snap-type:x proximity;flex:none}
+nav.tabs button{flex:none;font:500 15px Inter,sans-serif;color:var(--mute);background:transparent;border:0;border-right:1px solid var(--rule);padding:0 18px;min-height:48px;cursor:pointer;scroll-snap-align:start}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-weight:700;box-shadow:inset 0 -3px 0 var(--red)}
+.sheetback{position:fixed;inset:0;background:#0007;display:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheetback.open{display:flex}
+.panel{background:var(--bg);width:min(620px,100%);max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:721px){.sheetback{align-items:center}.panel{border-radius:14px}}
+.panel h3{margin:0 0 12px;font-size:20px}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.form .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.actions .sp{flex:1}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:15px;display:none;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+.toast.show{display:flex}
+.toast button{background:transparent;border:0;color:var(--bg);font:700 15px Inter;text-decoration:underline;cursor:pointer;min-height:36px}
+.season{padding:14px max(16px,env(safe-area-inset-left)) 6px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.season i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:12px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--rule);border-left:5px solid var(--c,#999)}
+.day.next{background:color-mix(in srgb,var(--red) 7%,var(--bg))}
+.day .d{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.day .d b{display:block;color:var(--ink);font-size:16px}
+.day .nm{font-weight:700;margin-bottom:6px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:8px}
+.picks label{display:grid;gap:2px;font-size:12.5px;color:var(--mute);font-weight:600}
+.picks select,.picks input{min-height:40px;font-size:15px;padding:6px 8px}
+.picks .off select{opacity:.6}
+.nowarn{font-size:12.5px;color:var(--warn)}
+@media(max-width:560px){.day{grid-template-columns:1fr}.day .d b{display:inline;margin-right:6px}}
+.xl{margin:10px max(16px,env(safe-area-inset-left));padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);font-size:14.5px;display:grid;gap:8px}
+.xl .actions{margin-top:0}
+.xl code{font-size:13px;overflow-wrap:anywhere}
+.ro #addBtn,.ro #roBtn,.ro #azBtn,.ro [data-ed],.ro #xlReq,.ro .sheet tbody tr{cursor:default}.ro #addBtn,.ro #roBtn,.ro #azBtn,.ro [data-ed],.ro #xlReq{display:none}
+.log{font:12.5px/1.4 ui-monospace,monospace;color:var(--mute);max-height:9em;overflow:auto;white-space:pre-wrap}
+.play{font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border:1px solid var(--red);border-radius:18px;background:transparent;color:var(--red);cursor:pointer;white-space:nowrap}.play.on{background:var(--red);color:#fff}.play .pi::before{content:'▶ '}.play.on .pi::before{content:'■ '}
+.vg{display:grid;grid-template-columns:max-content fit-content(24em) fit-content(34em) max-content max-content minmax(0,1fr);gap:4px 14px;align-items:center}.vr{display:contents}.vr .c{grid-column:1;color:var(--mute);font-size:13px;font-weight:600}.vr .w{grid-column:2/-1;color:var(--mute);font-style:normal}.vr.off{opacity:.6}.vr .tt{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.vr .tn{color:var(--mute);font-size:13px}.vr.sk .tt,.vr.sk .tn{text-decoration:line-through;color:var(--mute)}.k.none{opacity:.55;border-style:dashed}.k.used{border-color:var(--red);color:var(--red)}.skp{font-style:normal;font-size:12.5px;color:var(--warn);font-weight:600}
+.fg{display:grid;grid-template-columns:max-content minmax(0,1fr) 5.5em max-content;gap:8px 10px;align-items:center}.fg .c{font-size:13px;color:var(--mute);font-weight:600}.fg select,.fg input{min-height:40px;font-size:15px;padding:6px 8px;width:100%}.fg .nt{grid-column:2/-1}.skl{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.skl input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+@media(max-width:600px){.vg{grid-template-columns:minmax(0,1fr);gap:8px}.vr{display:grid;grid-template-columns:5.4em minmax(0,1fr) max-content;column-gap:8px;row-gap:1px;align-items:baseline}.vr .c{grid-row:1/4}.vr .tt{grid-column:2;grid-row:1}.vr .ky{grid-column:3;grid-row:1}.vr .tn,.vr .sk,.vr .w{grid-column:2/-1}.vr .tn:empty,.vr .sk:empty{display:none}.fg{grid-template-columns:minmax(0,1fr) 5em max-content}.fg .c{grid-column:1/-1;margin-bottom:-6px}.fg select{grid-column:1/-1}.fg .kin{grid-column:1/3}.fg .nt{grid-column:1/-1}}
+.vw{display:grid;gap:4px}.ln{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-height:30px}.ln>span{flex:none;width:6.2em;color:var(--mute);font-size:13px;font-weight:600}.ln i{color:var(--mute);font-style:normal}.ln.off{opacity:.6}.ln b{font-weight:500}
+.k{font-style:normal;font-size:13px;padding:1px 7px;border:1px solid var(--rule);border-radius:5px;color:var(--mute);white-space:nowrap}
+.day .nm{display:flex;gap:8px;align-items:center;justify-content:space-between}.nb{display:flex;gap:6px;flex:none}.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;display:grid;gap:8px;margin:0}fieldset.aud legend{font-size:14px;font-weight:600;padding:0 4px}.audcur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Mass Ordinaries</h1>
+ <div class="chips">
+  <span class="chip" id="cloudChip"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Connecting…</span></span>
+  <button class="chip" id="authChip" type="button">Sign in to edit</button>
+  <button class="chip" id="xlChip" type="button"><span class="dot" id="xlDot"></span><span id="xlTxt">Excel: checking…</span></button>
+ </div>
+</header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Sheets"></nav>
+<main id="main"></main>
+<div class="sheetback" id="back"><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
+<script src="config.js"></script>
+<script type="module" src="backend.js"></script>
+<script>
+{
+const PARTS=[{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Credo',f:'credo',label:'Credo'},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'}];
+const FIELDS=['part','title','key','tunes','audio','group','artist','language','hidden'];
+const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],['group','Group'],['artist','Artist'],['language','Language']];
+const playBtn=(id,o)=>{const a=o.audio||'',u=/^https:\/\//i.test(a),m=/\.midi?$/i.test(a);return`<button type="button" class="play${cur&&cur.id===id?' on':''}" data-play="${esc(id)}" aria-label="Play audio for ${esc(o.title)}"><span class="pi"></span>${u&&!/\.(mp3|m4a|aac|ogg|oga|wav|mid|midi)([?#]|$)/i.test(a)?'Link':m?'MIDI':'Audio'}</button>`};
+const td=(c,o,id)=>c[0]==='audio'?`<td class="au" data-l="Audio">${o.audio?playBtn(id,o):''}</td>`:`<td class="${c[0]==='title'?'t':c[0]==='tunes'?'sol':''}" data-l="${c[1]}">${esc(c[0]==='tunes'?sfa(o.tunes):o[c[0]])}</td>`;
+const KF=['kyrie','gloria','credo','sanctus','agnus'].map(f=>f+'_k'),SF=['kyrie','gloria','credo','sanctus','agnus'].map(f=>f+'_s');
+const SELF=['kyrie','gloria','credo','sanctus','agnus','notes',...KF,...SF];
+const sfa=t=>String(t??'').replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
+const unsfa=t=>String(t??'').replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
+const XL='~/Documents/Choir/Songs/Index/library-ordinaries.xlsx',XDIR='~/Documents/Choir/Songs/Index',STATE=XDIR+'/.library-ordinaries-sync.json',HIST=XDIR+'/library-ordinaries-history.json',ADIR=XDIR+'/audio';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v??'').replace(/\s+$/,'').replace(/^\s+/,'');
+const ORD=new Map(),SEL=new Map();
+let canEdit=false,cur=null,selEdit=new Set(),reord=false,db=null,desk=null,tab='Selections',q='',yearSel=null,loaded={o:false,s:false},fresh={o:false,s:false},undo=null,meta=null;
+try{const t=localStorage.getItem('mo-tab');if(t)tab=t}catch(e){}
+
+/* ---------- liturgical calendar ---------- */
+const D=(y,m,d)=>new Date(Date.UTC(y,m-1,d));
+const add=(d,n)=>new Date(d.getTime()+n*864e5);
+const iso=d=>d.toISOString().slice(0,10);
+const dow=d=>d.getUTCDay();
+const sunOnOrAfter=d=>add(d,(7-dow(d))%7);
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return D(y,mo,da)}
+const ORDN=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th','11th','12th','13th','14th','15th','16th','17th','18th','19th','20th','21st','22nd','23rd','24th','25th','26th','27th','28th','29th','30th','31st','32nd','33rd','34th'];
+const COL={Advent:'var(--violet)',Christmas:'var(--gold)','Ordinary Time':'var(--green)',Lent:'var(--violet)','Holy Week':'var(--crimson)',Easter:'var(--gold)'};
+function litYear(Y){
+ const cyc='ABC'[((Y-2022)%3+3)%3],out=[],push=(d,name,season,o={})=>out.push({key:iso(d)+(o.suf||''),date:iso(d),name,season,cyc,gloria:o.gloria??!(season==='Advent'||season==='Lent'||season==='Holy Week'),col:o.col||COL[season]});
+ const a1=sunOnOrAfter(D(Y,11,27)),E=easter(Y+1),nextA1=sunOnOrAfter(D(Y+1,11,27)),ctk=add(nextA1,-7);
+ for(let i=0;i<4;i++)push(add(a1,7*i),ORDN[i+1]+' Sunday of Advent','Advent',{col:i===2?'var(--rose)':undefined});
+ let ic=D(Y,12,8);if(dow(ic)===0)ic=add(ic,1);push(ic,'Immaculate Conception of the BVM','Advent',{gloria:true,col:'var(--gold)'});
+ push(D(Y,12,24),'Christmas: Vigil Mass','Christmas',{suf:'-vigil'});push(D(Y,12,25),'Christmas: the Nativity of the Lord','Christmas');
+ let hf=null;for(let d=26;d<=31;d++)if(dow(D(Y,12,d))===0)hf=D(Y,12,d);push(hf||D(Y,12,30),'The Holy Family','Christmas');
+ push(D(Y+1,1,1),'Mary, Mother of God','Christmas');
+ const ep=sunOnOrAfter(D(Y+1,1,2));push(ep,'The Epiphany of the Lord','Christmas');
+ const bap=ep.getUTCDate()>=7?add(ep,1):add(ep,7);push(bap,'The Baptism of the Lord','Christmas');
+ const ash=add(E,-46);let n=2;for(let d=sunOnOrAfter(add(bap,1));d<ash;d=add(d,7))pushOT(d,n++);
+ push(ash,'Ash Wednesday','Lent');
+ for(let i=1;i<=5;i++)push(add(E,-49+7*i),ORDN[i]+' Sunday of Lent','Lent',{col:i===4?'var(--rose)':undefined});
+ push(add(E,-7),'Palm Sunday of the Passion of the Lord','Holy Week');push(add(E,-3),'Holy Thursday: Mass of the Lord’s Supper','Holy Week',{gloria:true,col:'var(--gold)'});
+ push(add(E,-1),'Easter Vigil','Easter',{suf:'-vigil'});push(E,'Easter Sunday of the Resurrection','Easter');
+ for(let i=2;i<=6;i++)push(add(E,7*(i-1)),ORDN[i]+' Sunday of Easter','Easter');
+ push(add(E,42),'The Ascension of the Lord','Easter');push(add(E,49),'Pentecost Sunday','Easter',{col:'var(--crimson)'});
+ push(add(E,56),'The Most Holy Trinity','Ordinary Time',{col:'var(--gold)'});push(add(E,63),'The Body and Blood of Christ','Ordinary Time',{col:'var(--gold)'});
+ for(let d=add(E,70);d<ctk;d=add(d,7))pushOT(d,34-Math.round((ctk-d)/6048e5));
+ push(ctk,'Our Lord Jesus Christ, King of the Universe','Ordinary Time',{col:'var(--gold)'});
+ const fixed=[[8,15,'Assumption of the BVM'],[11,1,'All Saints'],[6,29,'Ss Peter and Paul'],[8,6,'The Transfiguration of the Lord'],[9,14,'The Exaltation of the Holy Cross'],[2,2,'The Presentation of the Lord'],[11,2,'All Souls']];
+ for(const[m,d,nm]of fixed){const dt=D(Y+1,m,d),k=iso(dt),hit=out.find(x=>x.key===k);
+  if(hit&&hit.season==='Ordinary Time'&&/Sunday in Ordinary/.test(hit.name)){hit.name=nm+' (replaces the '+hit.name+')';hit.gloria=true;hit.col=nm==='All Souls'?'#555':'var(--gold)'}
+  else if(!hit&&(m===8&&d===15||m===11&&d===1))push(dt,nm,'Ordinary Time',{gloria:true,col:'var(--gold)'})}
+ out.sort((a,b)=>a.key<b.key?-1:1);return out;
+ function pushOT(d,k){push(d,ORDN[k]+' Sunday in Ordinary Time','Ordinary Time')}
+}
+const YEARS=[2025,2026].map(Y=>({Y,cyc:'ABC'[(Y-2022)%3],days:litYear(Y)}));
+const ALLDAYS=YEARS.flatMap(y=>y.days.map(d=>({...d,ly:y.Y})));
+const today=iso(new Date(Date.now()+36e5));
+const nextDay=ALLDAYS.find(d=>d.date>=today);
+yearSel=nextDay?nextDay.ly:2026;
+function sungCell(us){if(!us.length)return'<span class="sd" title="Not sung yet"></span><span class="hint">not yet</span>';const last=us[us.length-1],days=(Date.parse(today)-Date.parse(last))/864e5,c=days<=61?'g':days<=122?'y':'',d=new Date(last+'T12:00:00Z'),txt=d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+(last.slice(0,4)!==today.slice(0,4)?", '"+last.slice(2,4):'');return`<span class="sd ${c}" title="${c==='g'?'Sung in the last 2 months':c==='y'?'Sung in the last 4 months':'Not sung in 4 months'}"></span>${txt} <span class="hint">· ${us.length}×</span>`}
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const fmtDay=s=>{const d=new Date(s+'T12:00:00Z');return{dm:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),wd:d.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'}),y:d.getUTCFullYear()}};
+
+/* ---------- helpers ---------- */
+const byPart=(p,M=ORD,all=false)=>[...M.entries()].filter(([,o])=>o.part===p&&(all||o.hidden!=='Yes')).sort((a,b)=>((a[1].order??1e9)-(b[1].order??1e9))||(a[1].title||'').localeCompare(b[1].title||'')||(a[1].artist||'').localeCompare(b[1].artist||'')||(a[1].group||'').localeCompare(b[1].group||'')||(a[1].tunes||'').localeCompare(b[1].tunes||''));
+function labels(M=ORD){const m=new Map();for(const p of PARTS){const rows=byPart(p.k,M,true),seen={};for(const[id,o]of rows){let l=o.title||'(untitled)';const by=o.artist||o.group;if(by)l+=' – '+by;seen[l]=(seen[l]||0)+1;m.set(id,{l,base:l,p:p.k})}
+ const cnt={};for(const[id]of rows){const x=m.get(id);if(seen[x.base]>1){cnt[x.base]=(cnt[x.base]||0)+1;x.l=x.base+' ('+cnt[x.base]+')'}}}return m}
+function usage(){const u={};for(const[k,s]of SEL)for(const p of PARTS){const id=s[p.f];if(id&&ORD.has(id)&&s[p.f+'_s']!=='Yes'&&k.slice(0,10)<=today){(u[id]=u[id]||[]).push(k.slice(0,10))}}for(const k in u)u[k].sort();return u}
+let tt=null;function toast(msg,fn){$('toastTxt').textContent=msg;$('toastBtn').style.display=fn?'':'none';undo=fn;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),fn?8000:3500)}
+$('toastBtn').onclick=async()=>{const f=undo;undo=null;$('toast').classList.remove('show');if(f)await f()};
+const newId=p=>p.slice(0,3).toLowerCase()+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function saveOrd(id,o){if(!db||!canEdit)return toast('Sign in to edit.');const cur=ORD.get(id),data={...o};if(data.order==null&&cur?.order!=null)data.order=cur.order;if(!cur){const os=byPart(o.part,ORD,true).map(x=>x[1].order).filter(v=>v!=null);if(os.length)data.order=Math.max(...os)+10}await db.doc('ordinaries/'+id).set({...data,updatedAt:new Date().toISOString(),src:desk?.fs?'mac':'app'})}
+async function saveSel(key,s){if(!db||!canEdit)return toast('Sign in to edit.');const clean={};for(const f of SELF)clean[f]=s[f]||'';if(SELF.every(f=>!clean[f]))await db.doc('selections/'+key).delete();else await db.doc('selections/'+key).set({...clean,updatedAt:new Date().toISOString()})}
+
+/* ---------- render ---------- */
+function renderTabs(){const nh=[...ORD.values()].filter(o=>o.hidden==='Yes').length;$('tabs').innerHTML=`<button role="tab" type="button" data-t="Selections" aria-selected="${tab==='Selections'}">Selections</button>`+PARTS.map(p=>`<button role="tab" type="button" data-t="${p.k}" aria-selected="${tab===p.k}">${p.label}</button>`).join('')+`<button role="tab" type="button" data-t="Hidden" aria-selected="${tab==='Hidden'}">Hidden${nh?' ('+nh+')':''}</button>`}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;q='';try{localStorage.setItem('mo-tab',tab)}catch(er){}renderTabs();render();$('main').scrollTop=0};
+function render(){if(tab==='Selections')return renderSel();if(tab==='Hidden')return renderHidden();const p=PARTS.find(x=>x.k===tab),rows=byPart(tab),u=usage(),qq=q.toLowerCase();
+ const vis=rows.filter(([,o])=>!qq||FIELDS.some(f=>String(o[f]||'').toLowerCase().includes(qq)));
+ $('main').innerHTML=`${xlPanel()}<div class="bar"><h2>${p.label}</h2><span class="count">${rows.length} setting${rows.length===1?'':'s'}</span><input type="search" class="search" id="q" placeholder="Search ${p.label}" aria-label="Search" value="${esc(q)}">${reord?'<button class="btn ghost" type="button" id="azBtn">Sort A–Z</button><button class="btn" type="button" id="roBtn">Done</button>':'<button class="btn ghost" type="button" id="roBtn">Reorder</button><button class="btn" type="button" id="addBtn">Add</button>'}</div>${reord?'<p class="hint" style="padding:8px max(16px,env(safe-area-inset-left));margin:0">Use the arrows to move a setting. The new order goes to Excel at the next sync.</p>':''}
+ ${!loaded.o?'<p class="empty">Loading the list…</p>':rows.length===0?'<p class="empty">No settings yet. Tap Add to put the first one in.</p>':`<table class="sheet"><thead><tr><th>#</th>${reord?'<th>Move</th>':''}${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th>Sung</th></tr></thead><tbody>${vis.map(([id,o])=>{const n=rows.findIndex(r=>r[0]===id)+1,us=u[id]||[];return`<tr data-id="${esc(id)}"><td class="n">${n}</td>${reord?`<td class="mv"><button type="button" class="mvb" data-d="-1" aria-label="Move up"${vis[0][0]===id?' disabled':''}>↑</button><button type="button" class="mvb" data-d="1" aria-label="Move down"${vis[vis.length-1][0]===id?' disabled':''}>↓</button></td>`:''}${COLS.map(c=>td(c,o,id)).join('')}<td class="used" data-l="Sung">${sungCell(us)}</td></tr>`}).join('')}</tbody></table>${vis.length===0?'<p class="empty">Nothing matches that search.</p>':''}`}`;
+ const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
+ $('addBtn')?.addEventListener('click',()=>edit(null,tab));$('roBtn').onclick=()=>{reord=!reord;q='';render()};$('azBtn')?.addEventListener('click',()=>reorder(tab,null,0,true));
+ $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(!tr)return;const b=e.target.closest('.mvb');if(reord){if(b&&!b.disabled)reorder(tab,tr.dataset.id,+b.dataset.d);return}edit(tr.dataset.id)});bindXl()}
+let moving=false;async function reorder(part,id,dir,az){if(!db||moving)return;moving=true;try{let all=byPart(part,ORD,true).map(x=>x[0]);
+ if(az)all=byPart(part,ORD,true).sort((a,b)=>(a[1].title||'').localeCompare(b[1].title||'')||(a[1].artist||'').localeCompare(b[1].artist||'')||(a[1].group||'').localeCompare(b[1].group||'')).map(x=>x[0]);
+ else{const vis=byPart(part).map(x=>x[0]),i=vis.indexOf(id),t=vis[i+dir];if(!t)return;all=all.filter(x=>x!==id);const j=all.indexOf(t);all.splice(dir<0?j:j+1,0,id)}
+ const ch=all.map((x,i)=>[x,(i+1)*10]).filter(([x,v])=>ORD.get(x)?.order!==v);
+ for(const[x,v]of ch)await db.doc('ordinaries/'+x).update({order:v,updatedAt:new Date().toISOString()});
+ if(az)toast('Sorted A–Z')}catch(er){toast('Could not move: '+(er.message||er.code))}finally{moving=false}}
+function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{part,title:'',key:'',tunes:'',audio:'',group:'',artist:'',language:'',hidden:''},us=id?(usage()[id]||[]):[];
+ $('panel').innerHTML=`<h3>${id?'Edit setting':'New '+(PARTS.find(p=>p.k===o.part)?.label||'')+' setting'}</h3><form class="form" id="f">
+ <label>Title<input id="f-title" required value="${esc(o.title)}" autocomplete="off"></label>
+ <div class="row2"><label>Key<input id="f-key" value="${esc(o.key)}" placeholder="e.g. D, or Doh is G" autocomplete="off"></label><label>Part<select id="f-part">${PARTS.map(p=>`<option value="${p.k}"${p.k===o.part?' selected':''}>${p.label}</option>`).join('')}</select></label></div>
+ <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁).</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
+ <fieldset class="aud"><legend>Audio <span class="hint">a MIDI file or short recording (up to 600 KB), or a link</span></legend>
+  <div class="audcur" id="audCur"></div>
+  <input type="file" id="f-file" accept=".mid,.midi,audio/midi,audio/*" aria-label="Attach a MIDI or audio file">
+  <input id="f-link" type="url" inputmode="url" placeholder="or paste a link: https://…" value="${esc(/^https?:/i.test(o.audio||'')?o.audio:'')}" aria-label="Audio link">
+ </fieldset>
+ <div class="row2"><label>Group<input id="f-group" value="${esc(o.group)}" placeholder="e.g. Missa De Angelis"></label><label>Artist<input id="f-artist" value="${esc(o.artist)}"></label></div>
+ <label>Language<input id="f-language" value="${esc(o.language)}" placeholder="Blank = English" list="langs"></label>
+ <datalist id="langs">${['Latin','Igbo','Yoruba','Efik','Hausa','Kikongo','Edo','Esan','Ibibio','Swahili'].map(l=>`<option value="${l}">`).join('')}</datalist>
+ ${us.length?`<p class="hint">Sung on ${us.length} day${us.length>1?'s':''}: ${us.slice(-6).map(d=>fmtDay(d).dm+' '+fmtDay(d).y).join(', ')}</p>`:''}
+ <div class="actions">${id?(o.hidden==='Yes'?'<button class="btn ghost" type="button" id="hideBtn">Unhide</button>':'<button class="btn danger" type="button" id="hideBtn">Hide</button>'):''}<button class="btn ghost" type="button" id="resetBtn">Reset</button><span class="sp"></span><button class="btn ghost" type="button" id="cancel">Cancel</button><button class="btn" type="submit" id="saveBtn">Save</button></div><p class="hint" id="needs"></p></form>`;
+ $('back').classList.add('open');setTimeout(()=>$('f-title').focus(),50);
+ $('cancel').onclick=close;
+ const chk=()=>{const ok=norm($('f-title').value)&&norm($('f-tunes').value);$('saveBtn').disabled=!ok;$('needs').textContent=ok?'':'Fill in the Title and Tunes to save.';$('f-prev').textContent=sfa($('f-tunes').value)!==$('f-tunes').value?'Shows as: '+sfa($('f-tunes').value):''};
+ $('f').addEventListener('input',chk);chk();
+ $('resetBtn').onclick=()=>{for(const f of['title','key','tunes','group','artist','language','link'])$('f-'+f).value='';$('f-file').value='';aud='';showAud();chk();$('f-title').focus()};
+ let aud=o.audio||'';const showAud=()=>{const f=aud.startsWith('file:');$('audCur').innerHTML=f?`<span>Attached: <b>${esc(aud.slice(5))}</b></span>${id?playBtn(id,{...o,audio:aud}):''}<button class="btn ghost sm" type="button" id="audRm">Remove</button>`:'<span class="hint">No file attached.</span>';$('audRm')?.addEventListener('click',()=>{aud='';$('f-file').value='';showAud()})};showAud();
+ $('f-file').onchange=()=>{const fl=$('f-file').files[0];if(!fl)return;if(fl.size>600*1024){toast('That file is '+Math.round(fl.size/1024)+' KB. Keep it under 600 KB: a MIDI file, or a short low-bitrate MP3.');$('f-file').value='';return}$('f-link').value=''};
+ $('f').onsubmit=async e=>{e.preventDefault();const n={};for(const f of FIELDS)n[f]=f==='part'?$('f-part').value:f==='hidden'?(o.hidden||''):f==='audio'?'':norm($('f-'+f).value);n.tunes=unsfa(n.tunes);if(!n.title||!n.tunes)return chk();
+  const fl=$('f-file').files[0],link=norm($('f-link').value);if(link&&!/^https:\/\//i.test(link))return toast('Links need to start with https://');
+  const nid=id||newId(n.part);let up=null;
+  if(fl){const nm=uniqName(fl.name,nid);const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(fl)});up={name:nm,type:fl.type||(/\.midi?$/i.test(nm)?'audio/midi':''),size:fl.size,data:b64};n.audio='file:'+nm}
+  else if(link)n.audio=link;else n.audio=aud.startsWith('file:')?aud:'';
+  close();try{if(up){toast('Uploading '+up.name+'…');await db.doc('audio/'+nid).set({...up,updatedAt:new Date().toISOString()});AUD.delete(nid)}
+   await saveOrd(nid,n);if((o.audio||'').startsWith('file:')&&!n.audio.startsWith('file:'))await db.doc('audio/'+nid).delete().catch(()=>{});toast(id?'Saved':'Added '+n.title);if(after)after(nid)}catch(er){toast('Could not save: '+(er.message||er.code))}};
+ if(id)$('hideBtn').onclick=async()=>{const cur=ORD.get(id),r={};for(const f of FIELDS)r[f]=cur[f]||'';const was=r.hidden;r.hidden=was==='Yes'?'':'Yes';close();try{await saveOrd(id,r);toast(r.hidden?'Moved '+r.title+' to Hidden. It turns grey in Excel.':'Restored '+r.title,async()=>{r.hidden=was;await saveOrd(id,r);toast('Undone')})}catch(er){toast('Could not save: '+(er.message||er.code))}}}
+function close(){$('back').classList.remove('open');softRender()}
+/* ---------- share a Sunday ---------- */
+function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},f=fmtDay(k.slice(0,10)),L=labels(),files=[];
+ let t=`*${d?d.name:k}*\n${f.wd} ${f.dm} ${f.y}\n`;
+ for(const p of PARTS){const v=s[p.f];if(!v||s[p.f+'_s']==='Yes')continue;const o=ORD.get(v);
+  if(!o){t+=`\n*${p.label}:* ${v.startsWith('?')?v.slice(1):'(setting removed)'}\n`;continue}
+  const by=o.artist||o.group,k2=s[p.f+'_k']||o.key;t+=`\n*${p.label}:* ${o.title}${by?' – '+by:''}${k2?' (Key '+k2+')':''}\n`;
+  if(o.tunes)t+='```'+sfa(o.tunes)+'```\n';
+  const a=o.audio||'';if(/^https:\/\//i.test(a))t+='Listen: '+a+'\n';else if(a.startsWith('file:')){files.push([v,a.slice(5)]);t+='Audio: '+a.slice(5)+' (attached)\n'}}
+ if(s.notes)t+='\n'+s.notes+'\n';return{text:t,files,title:d?d.name:k}}
+async function shareDay(k){const {text,files,title}=dayText(k);let fl=[];
+ $('panel').innerHTML=`<h3>Share ${esc(title)}</h3><p class="hint">Ready for WhatsApp or any chat app. Sol-fa is set in monospace.</p><pre class="sol" id="shTxt" style="white-space:pre-wrap;background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:10px;max-height:45vh;overflow:auto;font-size:13.5px">${esc(text)}</pre><p class="hint" id="shSt">${files.length?'Getting '+files.length+' audio file'+(files.length>1?'s':'')+'…':''}</p><div class="actions"><button class="btn ghost" type="button" id="shCopy">Copy text</button><span class="sp"></span><button class="btn ghost" type="button" id="shClose">Close</button><button class="btn" type="button" id="shGo"${files.length?' disabled':''}>Share</button></div>`;
+ $('back').classList.add('open');$('shClose').onclick=close;
+ $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into WhatsApp.')}catch(e){const r=document.createRange();r.selectNodeContents($('shTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Select-all done: press Copy.')}};
+ $('shGo').onclick=async()=>{const data={title,text};if(fl.length&&navigator.canShare&&navigator.canShare({files:fl}))data.files=fl;
+  if(!navigator.share){$('shCopy').click();return}
+  try{await navigator.share(data);close()}catch(e){if(e.name==='AbortError')return;if(data.files){try{await navigator.share({title,text});toast('Shared the text. This app couldn’t attach the files.');close();return}catch(e2){if(e2.name==='AbortError')return}}$('shCopy').click()}};
+ if(files.length){let n=0;for(const[id,nm]of files){try{let it=AUD.get(id);if(!it||it.src!=='file:'+nm){const sn=await db.doc('audio/'+id).get();if(!sn.exists)continue;const d=sn.data();it={src:'file:'+nm,midi:/midi|\.midi?$/i.test((d.type||'')+' '+(d.name||'')),bytes:unb64(d.data||''),type:d.type};AUD.set(id,it)}
+   fl.push(new File([it.bytes],nm,{type:it.type||(it.midi?'audio/midi':'application/octet-stream')}));n++}catch(e){}}
+  const can=navigator.canShare&&fl.length&&navigator.canShare({files:fl});if(!$('shSt'))return;
+  $('shSt').textContent=can?n+' audio file'+(n>1?'s':'')+' will be attached.':'This browser can’t attach files when sharing, so only the text goes. Members can ask you for the MIDI.';$('shGo').disabled=false}}
+/* ---------- audio ---------- */
+const AUD=new Map();
+function uniqName(nm,id){nm=String(nm).replace(/[\/\\:*?"<>|]+/g,'_').replace(/^\.+/,'').slice(-80)||'audio';const taken=new Set([...ORD.entries()].filter(([k,o])=>k!==id&&(o.audio||'').startsWith('file:')).map(([,o])=>o.audio.slice(5).toLowerCase()));if(!taken.has(nm.toLowerCase()))return nm;const m=nm.match(/^(.*?)(\.[^.]*)?$/);for(let i=2;;i++){const c=m[1]+'-'+i+(m[2]||'');if(!taken.has(c.toLowerCase()))return c}}
+const unb64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+function markPlaying(){document.querySelectorAll('[data-play]').forEach(b=>b.classList.toggle('on',!!cur&&cur.id===b.dataset.play))}
+function stopAudio(){if(cur){try{cur.stop()}catch(e){}cur=null}markPlaying()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;e.preventDefault();e.stopPropagation();play(b.dataset.play)},true);
+async function play(id){const was=cur&&cur.id;stopAudio();if(was===id)return;const o=ORD.get(id),a=o?.audio||'';if(!a)return;
+ if(/^https?:\/\//i.test(a)){if(/\.(mp3|m4a|aac|ogg|oga|wav)([?#]|$)/i.test(a)){const el=new Audio(a);cur={id,stop:()=>el.pause()};el.onended=()=>{if(cur?.id===id){cur=null;markPlaying()}};el.play().catch(()=>{cur=null;markPlaying();window.open(a,'_blank','noopener')});markPlaying();return}
+  if(!/\.midi?([?#]|$)/i.test(a)){window.open(a,'_blank','noopener');return}}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return toast('This browser can’t play audio here.');const ac=new AC();cur={id,stop:()=>ac.close()};markPlaying();
+ try{let it=AUD.get(id);if(!it||it.src!==a){if(a.startsWith('file:')){if(!db)throw new Error('not connected');toast('Loading audio…');const s=await db.doc('audio/'+id).get();if(!s.exists)throw new Error('the file isn’t in the cloud yet');const d=s.data();it={src:a,midi:/midi|\.midi?$/i.test((d.type||'')+' '+(d.name||'')),bytes:unb64(d.data||'')}}
+   else{const r=await fetch(a);it={src:a,midi:true,bytes:new Uint8Array(await r.arrayBuffer())}}AUD.set(id,it)}
+  if(cur?.id!==id||ac.state==='closed')return;await ac.resume();$('toast').classList.remove('show');
+  let dur;if(it.midi)dur=synth(ac,parseMidi(it.bytes));else{const buf=await ac.decodeAudioData(it.bytes.slice().buffer);const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();dur=buf.duration}
+  setTimeout(()=>{if(cur&&cur.id===id&&cur.ac===ac)stopAudio()},dur*1000+400);cur.ac=ac}
+ catch(er){if(cur?.id===id)stopAudio();toast('Could not play: '+(er.message||er))}}
+function parseMidi(u){let p=0;const r32=()=>((u[p++]<<24)|(u[p++]<<16)|(u[p++]<<8)|u[p++])>>>0,r16=()=>(u[p++]<<8)|u[p++],str=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(u[p++]);return s},vl=()=>{let v=0,b;do{b=u[p++];v=(v<<7)|(b&127)}while(b&128&&p<u.length);return v};
+ if(str(4)!=='MThd')throw new Error('that isn’t a MIDI file');const hl=r32();r16();const nt=r16(),div=r16();p=8+hl;const ev=[];
+ for(let t=0;t<nt&&p+8<=u.length;t++){const id=str(4),len=r32(),end=Math.min(u.length,p+len);if(id!=='MTrk'){p=end;continue}let tick=0,run=0;
+  while(p<end){tick+=vl();let st=u[p];if(st&128){p++;if(st<0xF0)run=st}else st=run;const ty=st>>4,ch=st&15;
+   if(st===0xFF){const mt=u[p++],l=vl();if(mt===0x51)ev.push({tick,r:0,tempo:(u[p]<<16)|(u[p+1]<<8)|u[p+2]});p+=l}
+   else if(st===0xF0||st===0xF7){p+=vl()}
+   else if(ty===8||ty===9){const n=u[p++],vel=u[p++],on=ty===9&&vel>0;ev.push({tick,r:on?2:1,ch,n,on,vel})}
+   else if(ty===0xC||ty===0xD)p+=1;else p+=2}
+  p=end}
+ ev.sort((a,b)=>a.tick-b.tick||a.r-b.r);const smpte=div&0x8000,tps=smpte?(256-(div>>8))*(div&255):0;
+ let us=500000,lt=0,sec=0;const notes=[],open={};
+ for(const e of ev){sec+=smpte?(e.tick-lt)/tps:(e.tick-lt)*us/1e6/div;lt=e.tick;if(e.tempo){us=e.tempo;continue}if(e.ch===9)continue;const k=e.ch*128+e.n;
+  if(e.on)(open[k]=open[k]||[]).push({n:e.n,t:sec,v:e.vel});else{const o=open[k]&&open[k].shift();if(o)notes.push({...o,d:Math.max(.06,sec-o.t)})}}
+ for(const k in open)for(const o of open[k])notes.push({...o,d:.6});if(!notes.length)throw new Error('no notes in that MIDI file');return notes.slice(0,8000)}
+function synth(ac,notes){const t0=ac.currentTime+.08,out=ac.createGain();out.gain.value=.22;const comp=ac.createDynamicsCompressor();out.connect(comp);comp.connect(ac.destination);let end=0;
+ for(const x of notes){const f=440*Math.pow(2,(x.n-69)/12),st=t0+x.t,len=x.d,pk=.25+.75*x.v/127,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(pk,st+.012);g.gain.setTargetAtTime(pk*.55,st+.012,.25);g.gain.setValueAtTime(pk*.55,st+len);g.gain.linearRampToValueAtTime(0,st+len+.09);
+  o.connect(g);g.connect(out);o.start(st);o.stop(st+len+.12);end=Math.max(end,x.t+len+.15)}return end+.1}
+$('back').onclick=e=>{if(e.target===$('back')){const p=$('panel');p.animate?.([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:220});toast('Use Save or Cancel to close the form.')}};
+
+
+function renderHidden(){const rows=[...ORD.entries()].filter(([,o])=>o.hidden==='Yes').sort((a,b)=>PARTS.findIndex(p=>p.k===a[1].part)-PARTS.findIndex(p=>p.k===b[1].part)||(a[1].title||'').localeCompare(b[1].title||''));
+ $('main').innerHTML=`${xlPanel()}<div class="bar"><h2>Hidden</h2><span class="count">${rows.length} setting${rows.length===1?'':'s'}</span></div><p class="hint" style="padding:8px max(16px,env(safe-area-inset-left));margin:0;max-width:70ch">Hidden settings are greyed out in Excel. Delete a row there to remove it for good; it then disappears from this list at the next sync. Tap a row to unhide it.</p>
+ ${rows.length===0?'<p class="empty">Nothing is hidden.</p>':`<table class="sheet"><thead><tr><th>Part</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(([id,o])=>`<tr data-id="${esc(id)}"><td class="n" style="width:auto;text-align:left">${esc(PARTS.find(p=>p.k===o.part)?.label||o.part)}</td>${COLS.map(c=>td(c,o,id)).join('')}</tr>`).join('')}</tbody></table>`}`;
+ $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(tr)edit(tr.dataset.id)});bindXl()}
+function renderSel(){const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
+ const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
+ const short=t=>{t=sfa(norm(t).replace(/^\|\s*/,''));return t.length>34?t.slice(0,33)+'…':t};
+ const opts=(p,val)=>{const rows=byPart(p.k,ORD,true).filter(([id,o])=>o.hidden!=='Yes'||id===val);let h='<option value="">—</option>'+rows.map(([id,o])=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(L.get(id).l+(o.tunes?'  ·  '+short(o.tunes):''))}</option>`).join('');
+  if(val&&!ORD.has(val))h+=`<option value="${esc(val)}" selected>${val.startsWith('?')?esc(val.slice(1)):'(deleted setting)'}</option>`;return h+'<option value="+new">+ New setting…</option>'};
+ let sea='',html='';const picked=yr.days.filter(d=>SEL.has(d.key)).length;
+ for(const d of days){if(d.season!==sea){sea=d.season;html+=`<div class="season"><i style="background:${COL[sea]}"></i>${esc(sea)}</div>`}
+  const s=SEL.get(d.key)||{},f=fmtDay(d.date),ed=selEdit.has(d.key),noG=p=>p.k==='Gloria'&&!d.gloria;
+  const view=`<div class="vg">${PARTS.map(p=>{const v=s[p.f],o=v&&ORD.get(v),k=s[p.f+'_k']||o?.key||'',sk=s[p.f+'_s']==='Yes';
+    if(noG(p)&&!v)return`<div class="vr off"><span class="c">Gloria</span><i class="w">not sung this day</i></div>`;
+    if(!v)return`<div class="vr"><span class="c">${p.label}</span><i class="w">—</i></div>`;
+    return`<div class="vr${sk?' sk':''}"><span class="c">${p.label}</span><span class="tt">${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}${o&&o.audio?' '+playBtn(v,o):''}</span><span class="sol tn">${esc(sfa(o?.tunes||''))}</span><span class="ky">${k?`<em class="k${s[p.f+'_k']?' used':''}" title="${s[p.f+'_k']?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`}).join('')}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="w">${esc(s.notes)}</span></div>`:''}</div>`;
+  const form=`<div class="fg">${PARTS.map(p=>{const v=s[p.f],o=v&&ORD.get(v);return`<label class="c" for="s-${esc(d.key)}-${p.f}">${p.label}${noG(p)?'<br><span class="nowarn">not sung this day</span>':''}</label><select id="s-${esc(d.key)}-${p.f}" data-f="${p.f}" data-p="${p.k}">${opts(p,v)}</select><input class="kin" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used"><label class="skl"><input type="checkbox" data-f="${p.f}_s"${s[p.f+'_s']==='Yes'?' checked':''}> Skipped</label>`}).join('')}<label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
+  html+=`<div class="day${nextDay&&d.key===nextDay.key?' next':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d"><b>${f.dm}</b>${f.wd} ${f.y}${nextDay&&d.key===nextDay.key?'<br><span style="color:var(--red);font-weight:600">Next</span>':''}</div><div><div class="nm"><span>${esc(d.name)}</span><span class="nb">${!ed&&PARTS.some(p=>s[p.f])?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${ed?form:view}</div></div>`}
+ $('main').innerHTML=`${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month or date" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next Sunday</button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
+ $('yr').onchange=e=>{yearSel=+e.target.value;render()};
+ const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
+ $('jump')?.addEventListener('click',()=>$('d-'+nextDay.key)?.scrollIntoView({block:'start'}));
+ $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareDay(b.dataset.share));
+ $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else selEdit.add(k);if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
+ $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;const cs={...(SEL.get(k)||{})};
+  if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
+  if(t.type==='checkbox')cs[f]=t.checked?'Yes':'';else cs[f]=t.tagName==='SELECT'?t.value:norm(t.value);
+  if(t.tagName==='SELECT'){const o=ORD.get(t.value),ki=el.querySelector(`[data-f="${f}_k"]`);if(ki)ki.placeholder=o?.key||'Key'}
+  try{await saveSel(k,cs);toast('Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}));
+ bindXl()}
+
+/* ---------- status chips ---------- */
+function cloud(state,txt){$('cloudDot').className='dot '+state;$('cloudTxt').textContent=txt}
+let xlState={on:false,msg:'',log:[]};
+function xlChip(){const m=meta;let t='Excel: syncs from your Mac',st='';
+ if(desk?.fs){t=xlState.on?'Excel: '+(xlState.msg||'syncing'):'Excel sync is off';st=xlState.on?(xlState.err?'off':'on'):'off'}
+ else if(m&&m.at){t='Excel synced '+ago(m.at);st=(Date.now()-Date.parse(m.at)<36e5)?'on':''}
+ $('xlDot').className='dot '+st;$('xlTxt').textContent=t}
+const ago=s=>{const m=Math.round((Date.now()-Date.parse(s))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+let showXl=false;$('xlChip').onclick=()=>{showXl=!showXl;render()};
+function xlPanel(){if(!showXl)return'';
+ if(desk?.fs)return`<div class="xl"><div><b>Excel sync on this Mac.</b> ${xlState.on?'On: syncs when this app starts, after your Mac wakes, and every 3 hours. Use Sync now any time.':'Off.'} ${esc(xlState.msg)}</div><div>Workbook: <code>${esc(XL)}</code></div><div class="actions">${xlState.on?'<button class="btn" type="button" id="xlNow">Sync now</button>':'<button class="btn" type="button" id="xlOn">Turn on Excel sync</button>'}<button class="btn ghost" type="button" id="xlOpen">Open workbook</button><button class="btn ghost" type="button" id="xlFind">Show in Finder</button></div><div class="log">${esc(xlState.log.slice(-12).join('\n'))}</div></div>`;
+ return`<div class="xl"><div><b>Excel sync runs on your Mac.</b> ${meta&&meta.at?'Last synced '+esc(ago(meta.at))+(meta.msg?': '+esc(meta.msg):'')+'.':'It hasn’t run yet.'}</div>${meta&&meta.clashes&&meta.clashes.length?'<div><b>Recent clashes</b> (this app’s value was kept; Excel’s is saved in library-ordinaries-history.json):<ul>'+meta.clashes.slice(-5).map(c=>'<li>'+esc(c.title)+' · '+esc(c.field)+': Excel had “'+esc(c.excel)+'”, kept “'+esc(c.phone)+'”</li>').join('')+'</ul></div>':''}<div>Your edits here are saved to the cloud straight away. The Mac app writes them into <code>library-ordinaries.xlsx</code> when it starts, after the Mac wakes, every 3 hours, and when you tap Sync Excel now.</div><div class="actions"><button class="btn" type="button" id="xlReq">Sync Excel now</button>${desk?.install?'<button class="btn ghost" type="button" id="xlInstall">Install as Mac app</button>':''}</div>${meta&&meta.req&&(!meta.at||Date.parse(meta.req)>Date.parse(meta.at))?'<div class="hint">Sync requested '+esc(ago(meta.req))+'. It runs once the Mac app is open.</div>':''}</div>`}
+function bindXl(){$('xlNow')?.addEventListener('click',()=>sync('button'));$('xlOn')?.addEventListener('click',startXl);$('xlOpen')?.addEventListener('click',()=>desk.shell.openPath(XL).catch(e=>toast(e.message)));$('xlFind')?.addEventListener('click',()=>desk.shell.showItemInFolder(XL).catch(e=>toast(e.message)));
+ $('xlReq')?.addEventListener('click',async()=>{if(!db)return toast('Not connected.');try{await db.doc('meta/req').set({at:new Date().toISOString()});toast('Asked your Mac app to sync. It runs within a minute while the Mac app is open.')}catch(e){toast('Could not ask: '+(e.message||e.code))}});
+ $('xlInstall')?.addEventListener('click',async()=>{const st=await desk.install.state().catch(()=>'unavailable');if(st!=='available')return toast(st==='installed'?'Already installed: open it from your Dock or Applications.':'Install isn’t offered in this view. In the Claude desktop app, open this artifact on its own page, then choose Install as app from its menu.');desk.install.request().catch(e=>toast(e.message))})}
+
+/* ---------- cloud ---------- */
+function authChip(){const u=window.MO_AUTH?.user;$('authChip').textContent=!window.MO_AUTH?'View only':u?(canEdit?'Editing as '+(u.displayName||u.email).split(' ')[0]:'View only ('+u.email+')'):'Sign in to edit';$('authChip').title=u?'Tap to sign out':'Sign in with Google to edit'}
+$('authChip').onclick=async()=>{const A=window.MO_AUTH;if(!A)return;try{if(A.user){await A.signOut();toast('Signed out. The lists stay readable.')}else await A.signIn()}catch(e){toast('Sign-in failed: '+(e.code||e.message))}};
+window.addEventListener('mo-auth',()=>{canEdit=!!window.MO_AUTH?.canEdit;document.body.classList.toggle('ro',!canEdit);if(!canEdit){reord=false;selEdit.clear()}authChip();softRender()});
+window.addEventListener('mo-write-error',e=>toast('Not saved: '+(e.detail?.code||e.detail?.message||'error')));
+document.body.classList.add('ro');
+async function boot(){renderTabs();render();for(let i=0;i<100&&!window.claude;i++)await new Promise(r=>setTimeout(r,50));if(window.MO_AUTH){canEdit=!!window.MO_AUTH.canEdit;document.body.classList.toggle('ro',!canEdit);authChip()}
+ const timer=setTimeout(()=>{if(!fresh.o)cloud('off','Can’t reach the cloud yet')},10000);
+ db=await (window.claude?.use?.('db')??null);
+ if(!db){clearTimeout(timer);cloud('off','Can’t load the data');loaded.o=loaded.s=true;render();}
+ else{
+  db.collection('ordinaries').onSnapshot(s=>{ORD.clear();for(const d of s.docs)ORD.set(d.id,d.data());loaded.o=true;if(!s.metadata.fromCache){fresh.o=true;clearTimeout(timer);cloud('on','Live');firstSync()}renderTabs();if(!$('back').classList.contains('open')||tab==='Selections')softRender()},e=>cloud('off','Cloud error: '+e.code));
+  db.collection('selections').onSnapshot(s=>{SEL.clear();for(const d of s.docs)SEL.set(d.id,d.data());loaded.s=true;if(!s.metadata.fromCache){fresh.s=true;firstSync()}softRender()},e=>cloud('off','Cloud error: '+e.code));
+  db.doc('meta/sync').onSnapshot(s=>{const r=meta?.req;meta=s.exists?{...s.data(),req:r}:(r?{req:r}:null);xlChip();if(showXl)softRender()},()=>{});
+  let req0;db.doc('meta/req').onSnapshot(s=>{const at=s.exists?s.data().at:'';meta={...(meta||{}),req:at};if(req0===undefined){req0=at;return}if(at&&at!==req0){req0=at;if(xlState.on)sync('request')}if(showXl)softRender()},()=>{});
+ }
+ desk=await (window.claude?.use?.('desktop')??null);
+ if(desk?.fs){initDesktop()}else{xlChip();if(showXl)render()}
+}
+function softRender(){const a=document.activeElement;if(a&&(a.tagName==='SELECT'||(a.tagName==='INPUT'&&a.id!=='q')))return setTimeout(softRender,1500);const y=$('main').scrollTop;render();$('main').scrollTop=y}
+
+/* ---------- Mac: Excel sync ---------- */
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#8f1d2c';g.beginPath();g.roundRect(16,16,224,224,48);g.fill();g.strokeStyle='#e7c46a';g.lineWidth=5;g.strokeRect(40,40,176,176);g.fillStyle='#e7c46a';g.fillRect(118,62,20,132);g.fillRect(82,96,92,20);g.fillStyle='#fff6f3';g.font='bold 34px Georgia';g.textAlign='center';g.fillText('K · G · S',128,228-14);return c.toDataURL('image/png')}
+function log(m){const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});xlState.log.push(t+'  '+m);if(xlState.log.length>60)xlState.log.shift()}
+function setMsg(m,err){xlState.msg=m;xlState.err=!!err;xlChip();if(showXl)softRender()}
+async function initDesktop(){showXl=true;desk.app.dock.setIcon(icon()).catch(()=>{});desk.window.setOptions({width:1120,height:780,minWidth:420,minHeight:500}).catch(()=>{});
+ const st=await desk.permissions.state('full-access').catch(()=>'unavailable');
+ if(st==='granted')startXl();else{setMsg(st==='denied'?'Full access was declined: use Turn on Excel sync, then allow it.':'Tap Turn on Excel sync to connect the workbook.');render()}}
+async function startXl(){try{const r=await desk.permissions.request(['full-access','menu-bar']);if(r['full-access']!=='granted'){setMsg('Needs full access to read and write the workbook.',true);if(r['full-access']==='denied')desk.permissions.manage().catch(()=>{});return}}catch(e){setMsg('Could not ask for access: '+e.message,true);return}
+ xlState.on=true;setMsg('starting…');
+ desk.tray.set({title:'Ordinaries',toolTip:'Syncs library-ordinaries.xlsx with the cloud',menu:[{label:'Sync now',click:()=>sync('menu')},{label:'Show window',click:()=>desk.window.show()}]}).catch(()=>{});
+ let lastTick=Date.now();setInterval(()=>{const n=Date.now();if(n-lastTick>5*6e4)sync('wake');else if(n-lastOk>=3*36e5)sync('scheduled');lastTick=n},6e4);sync('start')}
+let lastOk=0,pending=false;function firstSync(){if(xlState.on&&pending&&fresh.o&&fresh.s){pending=false;setTimeout(()=>sync('start'),300)}}
+let busy=false,again=false;
+const cv=v=>{if(v==null)return'';if(typeof v==='object'){if(v.richText)return v.richText.map(r=>r.text).join('');if('result'in v)return cv(v.result);if(v.text!=null)return String(v.text);if(v instanceof Date)return iso(v);return''}return String(v)};
+const xAud=v=>{const hl=v&&typeof v==='object'&&typeof v.hyperlink==='string'?v.hyperlink:'',tx=norm(cv(v));if(/^https?:\/\//i.test(hl))return hl;if(/^https?:\/\//i.test(tx))return tx;return tx?'file:'+tx.replace(/^audio\//,''):''};
+const wAud=a=>!a?null:/^https?:/i.test(a)?{text:a,hyperlink:a}:a.startsWith('file:')?{text:a.slice(5),hyperlink:'audio/'+encodeURIComponent(a.slice(5))}:a;
+const m3=(e,d,b,fs,kind,id,title,out)=>{const r={};for(const f of fs){const E=norm(e[f]),Dv=norm(d[f]),Bv=b?norm(b[f]):null;if(E===Dv)r[f]=Dv;else if(Bv!==null&&E===Bv)r[f]=Dv;else if(Bv!==null&&Dv===Bv)r[f]=E;else{r[f]=Dv;out.push({at:new Date().toISOString(),kind,id,title,field:f,excel:E,phone:Dv,kept:'app'})}}return r};
+const same=(a,b,fs)=>fs.every(f=>norm(a?.[f])===norm(b?.[f]));
+const pick=(o,fs)=>{const r={};for(const f of fs)r[f]=norm(o?.[f]);return r};
+async function waitXLJS(){for(let i=0;i<100&&!window.ExcelJS;i++)await new Promise(r=>setTimeout(r,100));if(!window.ExcelJS)throw new Error('the Excel library did not load')}
+async function sync(why){if(!xlState.on)return;if(busy){again=true;return}busy=true;
+ try{if(!fresh.o||!fresh.s){pending=true;setMsg('waiting for the cloud…');return}
+  const ents=await desk.fs.readdir(XDIR);if(ents.some(e=>e.name.startsWith('~$')&&e.name.endsWith('ordinaries.xlsx'))){setMsg('paused: the workbook is open in Excel. Close it to sync.',true);return}
+  const stt=await desk.fs.stat(XL);let base=null;try{base=JSON.parse(await desk.fs.readFile(STATE,'utf8'))}catch(e){}
+  const cloudSig=JSON.stringify([...ORD.entries()].sort())+JSON.stringify([...SEL.entries()].map(([k,v])=>[k,pick(v,SELF)]).sort());
+  if(why==='scheduled'&&base&&base.mtime===stt.mtimeMs&&base.cloudSig===cloudSig){setMsg('up to date · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));return}
+  await waitXLJS();const wb=new ExcelJS.Workbook();const u8=await desk.fs.readFile(XL);await wb.xlsx.load(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength));
+  const OF=FIELDS,ex=new Map(),extra=new Map(),noId=[],exSeq={};let numDiff=false;
+  for(const p of PARTS){const ws=wb.getWorksheet(p.k);if(!ws)throw new Error('sheet '+p.k+' is missing');const H={};ws.getRow(1).eachCell({includeEmpty:false},(c,i)=>{H[cv(c.value).trim()]=i});
+   exSeq[p.k]=[];let nth=0;for(let r=2;r<=ws.rowCount;r++){const row=ws.getRow(r),g=h=>H[h]?norm(cv(row.getCell(H[h]).value)):'';const title=g('Title');if(!title)continue;nth++;if(g('#')!==String(nth))numDiff=true;
+    const o={part:p.k,title,key:g('Key'),tunes:unsfa(g('Tunes')),audio:H.Audio?xAud(row.getCell(H.Audio).value):'',group:g('Group'),artist:g('Artist'),language:g('Language'),hidden:/^(y|yes|true|1|x)$/i.test(g('Hidden'))?'Yes':''},id=g('ID');
+    const keep={known:g('Known')||'No',text:H.Text?row.getCell(H.Text).value:null,notes:H['Liturgical Notes']?row.getCell(H['Liturgical Notes']).value:null};
+    if(id&&!ex.has(id)){ex.set(id,o);extra.set(id,keep);exSeq[p.k].push({id})}else{const hold={id:null};exSeq[p.k].push(hold);noId.push([o,keep,hold,{Kyrie:'kyr',Gloria:'glo',Credo:'cre',Sanctus:'san',Agnus:'agn'}[p.k]+'-'+String(nth).padStart(2,'0')])}}}
+  const B=base?.ord||{},Bs=base?.sel||{};const used=new Set(ex.keys());
+  const MF=OF.filter(f=>f!=='hidden');for(const[o,keep,hold,seedId]of noId){let id=[...ORD.keys()].find(k=>!used.has(k)&&!B[k]&&same(ORD.get(k),o,MF));if(!id&&!base&&ORD.has(seedId)&&!used.has(seedId)&&ORD.get(seedId).part===o.part)id=seedId;if(!id)id=newId(o.part);used.add(id);hold.id=id;ex.set(id,o);extra.set(id,keep)}
+  const fin=new Map(),dbOps=[],clash=[],now=new Date().toISOString();
+  for(const id of new Set([...ex.keys(),...ORD.keys(),...Object.keys(B)])){const e=ex.get(id),d=ORD.get(id),b=B[id];
+   if(e&&d){const r=m3(e,d,b,OF,'setting',id,d.title,clash);fin.set(id,r);if(!same(r,d,OF))dbOps.push(['set',id,r])}
+   else if(e&&!d){if(b&&same(e,b,OF)){}else{fin.set(id,pick(e,OF));dbOps.push(['set',id,e])}}
+   else if(!e&&d){if(b&&same(d,b,OF))dbOps.push(['del',id]);else fin.set(id,pick(d,OF))}}
+  const dels=dbOps.filter(o=>o[0]==='del').length,lost=[...ex.keys()].filter(k=>!fin.has(k)).length;
+  if(ORD.size>0&&(dels>Math.max(5,ORD.size*.3)||lost>Math.max(5,ex.size*.3))){setMsg('stopped: this sync would delete '+Math.max(dels,lost)+' settings at once. Check the workbook, then use Sync now.',true);log('safety stop: '+dels+' cloud / '+lost+' Excel deletions');return}
+  /* row order */
+  const eqA=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]),finOrd=new Map(),ordOps=[],seqs={};let orderDiff=false,ordFrom=[];
+  for(const p of PARTS){const inF=id=>fin.has(id)&&fin.get(id).part===p.k;const eS=exSeq[p.k].map(h=>h.id).filter(inF),dS=byPart(p.k,ORD,true).map(x=>x[0]).filter(inF),bS=base?.seq?.[p.k]?base.seq[p.k].filter(inF):null,has=dS.some(id=>ORD.get(id)?.order!=null);
+   let useE=false;if(!eqA(eS,dS)){if(!base&&!has)useE=true;else if(bS&&eqA(dS,bS)&&!eqA(eS,bS))useE=true;else if(bS&&!eqA(eS,bS))clash.push({at:now,kind:'order',id:p.k,title:p.label+' row order',field:'order',excel:eS.map(i=>fin.get(i).title).join(' / ').slice(0,300),phone:dS.map(i=>fin.get(i).title).join(' / ').slice(0,300),kept:'app'})}
+   let sq=useE?eS:dS;sq=[...sq,...[...fin.keys()].filter(id=>inF(id)&&!sq.includes(id))];seqs[p.k]=sq;if(!eqA(eS,sq))orderDiff=true;
+   if(useE){ordFrom.push(p.label);sq.forEach((id,i)=>{const v=(i+1)*10;finOrd.set(id,v);if(ORD.has(id)&&ORD.get(id).order!==v)ordOps.push([id,v])})}else sq.forEach(id=>{const v=ORD.get(id)?.order;if(v!=null)finOrd.set(id,v)})}
+  /* selections */
+  const L0=labels(fin);
+  const byLabel={};for(const[id,x]of L0)byLabel[x.p+'|'+x.l]=id;
+  const sws=wb.getWorksheet('Selections'),exS=new Map();
+  if(sws){const H={};sws.getRow(1).eachCell((c,i)=>{H[cv(c.value).trim()]=i});for(let r=2;r<=sws.rowCount;r++){const row=sws.getRow(r),g=h=>H[h]?norm(cv(row.getCell(H[h]).value)):'';const k=g('Key');if(!k)continue;const s={notes:g('Notes')};
+    for(const p of PARTS){const v=g(p.label);s[p.f]=!v?'':(byLabel[p.k+'|'+v]||'?'+v);s[p.f+'_k']='';s[p.f+'_s']=''}
+    const pf=t=>PARTS.find(p=>[p.label,p.k].some(l=>l.toLowerCase()===norm(t).toLowerCase()));
+    for(const x of g('Keys used').split(';')){const m=x.match(/^\s*([^:]+):\s*(.*)$/),pp=m&&pf(m[1]);if(pp)s[pp.f+'_k']=norm(m[2])}
+    for(const x of g('Skipped').split(/[;,]/)){const pp=pf(x);if(pp)s[pp.f+'_s']='Yes'}exS.set(k,s)}}
+  const finS=new Map(),sOps=[];
+  for(const k of new Set([...exS.keys(),...SEL.keys(),...Object.keys(Bs)])){const e=exS.get(k),d=SEL.get(k)?pick(SEL.get(k),SELF):null,b=Bs[k];const empty=x=>!x||SELF.every(f=>!x[f]);
+   const E=empty(e)?null:e,Dd=empty(d)?null:d;
+   if(E&&Dd){const r=m3(E,Dd,b,SELF,'selection',k,(ALLDAYS.find(x=>x.key===k)?.name||k)+' '+k,clash);finS.set(k,r);if(!same(r,Dd,SELF))sOps.push(['set',k,r])}
+   else if(E&&!Dd){if(b&&same(E,b,SELF)){}else{finS.set(k,E);sOps.push(['set',k,E])}}
+   else if(!E&&Dd){if(b&&same(Dd,b,SELF)&&sws)sOps.push(['del',k]);else finS.set(k,Dd)}}
+  /* cloud writes */
+  const setIds=new Set(dbOps.filter(o=>o[0]==='set').map(o=>o[1]));for(const[id,v]of ordOps)if(!setIds.has(id))await db.doc('ordinaries/'+id).update({order:v,updatedAt:now,src:'excel'});
+  for(const op of dbOps){if(op[0]==='set')await db.doc('ordinaries/'+op[1]).set({...pick(op[2],OF),...(finOrd.has(op[1])?{order:finOrd.get(op[1])}:{}),updatedAt:new Date().toISOString(),src:'excel'});else await db.doc('ordinaries/'+op[1]).delete()}
+  for(const op of sOps){if(op[0]==='set')await db.doc('selections/'+op[1]).set({...pick(op[2],SELF),updatedAt:new Date().toISOString(),src:'excel'});else await db.doc('selections/'+op[1]).delete()}
+  /* audio files <-> Index/audio */
+  const audS={...(base?.aud||{})};let audN=0;
+  for(const[id,o]of fin){const a=o.audio||'';if(!a.startsWith('file:')){delete audS[id];continue}const nm=a.slice(5),lp=ADIR+'/'+nm;
+   try{const lx=await desk.fs.exists(lp);if(audS[id]===nm&&lx)continue;const sn=await db.doc('audio/'+id).get(),cd=sn.exists?sn.data():null;
+    if(cd&&cd.name===nm&&cd.data){if(!lx){await desk.fs.mkdir(ADIR,{recursive:true});await desk.fs.writeFile(lp,cd.data,'base64');audN++;log('audio saved: audio/'+nm)}audS[id]=nm}
+    else if(lx){const st=await desk.fs.stat(lp);if(st.size>600*1024){log('audio/'+nm+' is over 600 KB, not uploaded');continue}const data=await desk.fs.readFile(lp,'base64');await db.doc('audio/'+id).set({name:nm,type:/\.midi?$/i.test(nm)?'audio/midi':/\.mp3$/i.test(nm)?'audio/mpeg':/\.m4a$/i.test(nm)?'audio/mp4':/\.wav$/i.test(nm)?'audio/wav':'',size:st.size,data,updatedAt:now,src:'excel'});audS[id]=nm;audN++;log('audio uploaded: audio/'+nm)}}
+   catch(er){log('audio '+nm+': '+(er.message||er))}}
+  /* workbook writes */
+  const exSig=JSON.stringify([...ex.entries()].map(([k,v])=>[k,pick(v,OF)]).sort()),finSig=JSON.stringify([...fin.entries()].map(([k,v])=>[k,pick(v,OF)]).sort());
+  const needX=orderDiff||numDiff||!base||exSig!==finSig||noId.length>0||!sws||JSON.stringify([...exS.entries()].filter(([,v])=>SELF.some(f=>v[f])).map(([k,v])=>[k,pick(v,SELF)]).sort())!==JSON.stringify([...finS.entries()].map(([k,v])=>[k,pick(v,SELF)]).sort());
+  let mtime=stt.mtimeMs;
+  if(needX){if(!base){const bk=XDIR+'/library-ordinaries.backup-'+today+'.xlsx';if(!(await desk.fs.exists(bk))){await desk.fs.copyFile(XL,bk);log('backup saved: '+bk.split('/').pop())}}
+   writeBook(wb,fin,extra,finS,L0,seqs);const buf=await wb.xlsx.writeBuffer();await desk.fs.writeFile(XL,new Uint8Array(buf));mtime=(await desk.fs.stat(XL)).mtimeMs;
+   log('workbook updated ('+fin.size+' settings, '+finS.size+' days chosen)')}
+  const st2={mtime,ord:Object.fromEntries(fin),sel:Object.fromEntries(finS),seq:seqs,aud:audS,cloudSig:null};
+  st2.cloudSig=JSON.stringify([...ORD.entries()].sort())+JSON.stringify([...SEL.entries()].map(([k,v])=>[k,pick(v,SELF)]).sort());
+  if(dbOps.length||sOps.length||ordOps.length)st2.cloudSig=null;
+  await desk.fs.writeFile(STATE,JSON.stringify(st2),'utf8');
+  const conflicts=clash.length,hist=[];
+  for(const op of dbOps)hist.push({at:now,dir:op[0]==='del'?'deleted in Excel':'Excel → app',kind:'setting',id:op[1],title:(op[2]||ORD.get(op[1])||{}).title,after:op[2]?pick(op[2],OF):null,before:ORD.get(op[1])?pick(ORD.get(op[1]),OF):null});
+  for(const op of sOps)hist.push({at:now,dir:op[0]==='del'?'cleared in Excel':'Excel → app',kind:'selection',id:op[1],after:op[2]?pick(op[2],SELF):null,before:SEL.get(op[1])?pick(SEL.get(op[1]),SELF):null});
+  if(needX)for(const[id,o]of fin){const e=ex.get(id);if(!e||!same(e,o,OF))hist.push({at:now,dir:'app → Excel',kind:'setting',id,title:o.title,before:e?pick(e,OF):null,after:o})}
+  if(ordFrom.length)hist.push({at:now,dir:'Excel → app',kind:'order',parts:ordFrom});
+  for(const c of clash)hist.push({...c,dir:'clash'});
+  if(hist.length){let H=[];try{H=JSON.parse(await desk.fs.readFile(HIST,'utf8'))}catch(er){}H.push(...hist);if(H.length>5000)H=H.slice(-5000);await desk.fs.writeFile(HIST,JSON.stringify(H,null,1),'utf8')}
+  const msg=(ordFrom.length&&base?'row order from Excel ('+ordFrom.join(', ')+'); ':'')+(dbOps.length+sOps.length?(dbOps.length+sOps.length)+' change'+(dbOps.length+sOps.length>1?'s':'')+' from Excel sent to the cloud; ':'')+(needX?'workbook updated':'up to date')+(conflicts?'; '+conflicts+' clash'+(conflicts>1?'es':'')+': kept the app’s value, Excel’s is in the history file':'');lastOk=Date.now();
+  if(dbOps.length+sOps.length||ordFrom.length&&base)log(msg);
+  setMsg(msg+' · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));
+  if(needX||dbOps.length||sOps.length||clash.length||!meta||Date.now()-Date.parse(meta.at||0)>6e5)await db.doc('meta/sync').set({at:new Date().toISOString(),msg:needX?'workbook updated':'up to date',clashes:[...((meta&&meta.clashes)||[]),...clash].slice(-20)});
+ }catch(e){setMsg('error: '+(e.message||e.code||e),true);log('error: '+(e.message||e.code||e))}
+ finally{busy=false;if(again){again=false;setTimeout(()=>sync('again'),500)}}}
+function writeBook(wb,fin,extra,finS,L0,seqs){
+ for(const p of PARTS){const ws=wb.getWorksheet(p.k),H={};ws.getRow(1).eachCell((c,i)=>{H[cv(c.value).trim()]=i});
+  let last=Math.max(...Object.values(H));for(const[nm,wd]of[['Key',9],['Audio',22],['Hidden',9],['ID',16]])if(!H[nm]){H[nm]=last+1;const hc=ws.getRow(1).getCell(H[nm]);hc.value=nm;hc.style=JSON.parse(JSON.stringify(ws.getRow(1).getCell(last).style||{}));ws.getColumn(H[nm]).width=wd;last=H[nm]}
+  const rows=seqs[p.k].map(id=>[id,fin.get(id)]);
+  const old=ws.rowCount,max=Math.max(old,rows.length+1);
+  for(let r=2;r<=max;r++){const row=ws.getRow(r),x=rows[r-2];const set=(h,v)=>{if(H[h])row.getCell(H[h]).value=(v===''||v==null)?null:v};
+   if(!x){for(let c=1;c<=last;c++){const cell=row.getCell(c);cell.value=null;if(cell.fill&&cell.fill.fgColor&&cell.fill.fgColor.argb==='FFE6E6E6'){const ft={...(cell.font||{})};delete ft.color;delete ft.italic;cell.font=ft;cell.fill={type:'pattern',pattern:'none'}}}continue}const[id,o]=x,k=extra.get(id)||{known:'No',text:null,notes:null};
+   set('#',r-1);set('Title',o.title);set('Tunes',sfa(o.tunes));set('Group',o.group);set('Artist',o.artist);set('Known',k.known||'No');if(H.Text)row.getCell(H.Text).value=k.text??null;if(H['Liturgical Notes'])row.getCell(H['Liturgical Notes']).value=k.notes??null;set('Language',o.language);set('Key',o.key);if(H.Audio){const ac=row.getCell(H.Audio);ac.value=wAud(o.audio);if(o.audio&&o.hidden!=='Yes')ac.font={...(ac.font||{}),color:{argb:'FF1F5FBF'},underline:true}}set('Hidden',o.hidden==='Yes'?'Yes':'');set('ID',id);
+   for(let c=1;c<=last;c++){const cell=row.getCell(c),ft={...(cell.font||{})};if(o.hidden==='Yes'){ft.color={argb:'FF8A8A8A'};ft.italic=true;cell.font=ft;cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE6E6E6'}}}else if(cell.fill&&cell.fill.fgColor&&cell.fill.fgColor.argb==='FFE6E6E6'){delete ft.color;delete ft.italic;cell.font=ft;cell.fill={type:'pattern',pattern:'none'}}}row.commit?.()}
+  ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(2,rows.length+1),column:last}}}
+ let lists=wb.getWorksheet('Lists');if(!lists){lists=wb.addWorksheet('Lists');lists.state='hidden'}
+ for(let r=1;r<=Math.max(lists.rowCount,300);r++)for(let c=1;c<=5;c++)lists.getRow(r).getCell(c).value=null;
+ PARTS.forEach((p,i)=>{lists.getRow(1).getCell(i+1).value=p.label;[...L0.values()].filter(x=>x.p===p.k).map(x=>x.l).sort().forEach((l,j)=>{lists.getRow(j+2).getCell(i+1).value=l})});
+ let ws=wb.getWorksheet('Selections');const hdr=['Date','Day','Celebration','Season','Year',...PARTS.map(p=>p.label),'Keys used','Skipped','Notes','Key'];
+ if(!ws){ws=wb.addWorksheet('Selections',{views:[{state:'frozen',xSplit:3,ySplit:1}]});}[12,6,44,15,7,30,30,30,30,30,22,16,36,14].forEach((x,i)=>ws.getColumn(i+1).width=x);
+ const hr=ws.getRow(1);hdr.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF8F1D2C'}}});
+ const lab=(p,v)=>!v?null:v.startsWith('?')?v.slice(1):(L0.get(v)?.l||'(deleted setting)');
+ const days=ALLDAYS,max=Math.max(ws.rowCount,days.length+1);
+ for(let r=2;r<=max;r++){const row=ws.getRow(r),d=days[r-2];if(!d){for(let c=1;c<=hdr.length;c++)row.getCell(c).value=null;continue}const s=finS.get(d.key)||{},f=fmtDay(d.date);
+  const vals=[new Date(d.date+'T12:00:00Z'),f.wd,d.name,d.season,d.cyc,...PARTS.map(p=>lab(p,s[p.f])),PARTS.filter(p=>s[p.f+'_k']).map(p=>p.label+': '+s[p.f+'_k']).join('; ')||null,PARTS.filter(p=>s[p.f+'_s']==='Yes').map(p=>p.label).join('; ')||null,s.notes||null,d.key];vals.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v===''?null:v});row.getCell(1).numFmt='d mmm yyyy';
+  PARTS.forEach((p,i)=>{row.getCell(6+i).dataValidation={type:'list',allowBlank:true,showErrorMessage:false,formulae:['Lists!$'+'ABCDE'[i]+'$2:$'+'ABCDE'[i]+'$300']}})}
+ ws.autoFilter={from:{row:1,column:1},to:{row:days.length+1,column:hdr.length}};
+ const st=wb.getWorksheet('Stats');if(st){for(let r=1;r<=40;r++)for(let c=1;c<=14;c++)st.getRow(r).getCell(c).value=null;
+  const all=[...fin.entries()],cnt=(arr,fn)=>{const m={};for(const x of arr){const k=fn(x);if(k)m[k]=(m[k]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const used={};for(const s of finS.values())for(const p of PARTS)if(s[p.f]&&fin.has(s[p.f]))used[s[p.f]]=(used[s[p.f]]||0)+1;
+  const blocks=[['Summary',[['Settings (rows)',all.length],['Distinct titles',new Set(all.map(([,o])=>o.part+o.title.toLowerCase())).size],['Known by the choir',all.filter(([id])=>(extra.get(id)?.known||'')==='Yes').length],['With a tune (key or solfa)',all.filter(([,o])=>o.tunes).length],['With an artist',all.filter(([,o])=>o.artist).length],['In a group (Missa …)',all.filter(([,o])=>o.group).length],['Non-English (Language filled)',all.filter(([,o])=>o.language).length],['With liturgical notes',all.filter(([id])=>cv(extra.get(id)?.notes)).length],['Hidden',all.filter(([,o])=>o.hidden==='Yes').length],['Days with a selection',finS.size],['Settings sung at least once',Object.keys(used).length]]],
+   ['By sheet',PARTS.map(p=>[p.label,all.filter(([,o])=>o.part===p.k).length])],['By language',cnt(all,([,o])=>o.language||'English or not identified (blank)')],['By artist',cnt(all,([,o])=>o.artist)],['Most sung',Object.entries(used).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([id,n])=>[L0.get(id)?.l+' ('+PARTS.find(p=>p.k===fin.get(id).part).label+')',n])]];
+  blocks.forEach(([t,rows],i)=>{const c0=1+i*3;st.getRow(1).getCell(c0).value=t;st.getRow(1).getCell(c0).font={bold:true};st.getRow(2).getCell(c0).value='Value';st.getRow(2).getCell(c0+1).value=i===4?'Times':'Settings';rows.forEach((x,j)=>{st.getRow(3+j).getCell(c0).value=x[0];st.getRow(3+j).getCell(c0+1).value=x[1]})});st.getColumn(13).width=44}
+}
+boot();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "mass-ordinaries-mac-helper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Keeps library-ordinaries.xlsx in sync with the Mass Ordinaries web app.",
+  "main": "helper.js",
+  "type": "commonjs",
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "firebase-admin": "^12.7.0",
+    "jsdom": "^25.0.1"
+  }
+}
