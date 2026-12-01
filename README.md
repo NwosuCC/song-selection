@@ -1,10 +1,10 @@
 # Song Selection
 
-A small web app for managing the Ordinaries of the Mass a choir knows and sings (Kyrie, Gloria, Credo, Sanctus, Agnus Dei), and picking what to sing each Sunday of the liturgical year.
+A small web app for planning the songs a choir sings at Mass through the liturgical year: every part from the Entrance to the Recessional, with a library of the choir's settings of the Ordinaries (Kyrie, Gloria, Credo, Sanctus, Agnus Dei).
 
 - **Runs anywhere:** open it in Chrome or Safari on a phone or computer, and use "Install app" or "Add to Home Screen" to give it its own icon. It works offline and catches up when you're back online.
 - **Data:** your own Firebase project (Firestore). Anyone with the link can view; only the editor's Google account can change things (see `firestore.rules`).
-- **Excel:** `mac-helper/` keeps `~/Documents/Choir/Songs/Index/library-ordinaries.xlsx` in sync. It runs at login, after the Mac wakes, every 3 hours, and when you tap **Sync Excel now**. When the app and Excel change the same field, the app's value wins and Excel's is saved in `library-ordinaries-history.json`.
+- **Google Sheet:** `google-sheet/` keeps a Google Sheet in step with the app, both ways, every 15 minutes. It runs inside the sheet under the owner's Google account, so nothing needs installing.
 
 ## Files
 | File | What it is |
@@ -14,16 +14,23 @@ A small web app for managing the Ordinaries of the Mass a choir knows and sings 
 | `backend.js` | Connects the app to Firebase (data, offline cache, Google sign-in) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable-app and offline support |
 | `firestore.rules` | Who may read and write (paste into Firebase > Firestore > Rules) |
-| `mac-helper/` | Background Excel sync for the Mac |
+| `google-sheet/` | Apps Script for the Google Sheet sync |
 
-## Mac helper
-1. Firebase console > Project settings > Service accounts > **Generate new private key**. Save the file as `service-account.json` inside `mac-helper/` on your Mac. Never commit or share it.
-2. Install Node.js LTS from https://nodejs.org if `node -v` doesn't work in Terminal.
-3. In Terminal: `cd mac-helper && ./install.sh`
-4. Check `~/.song-selection/helper.log`. If it says "Operation not permitted", allow `node` in System Settings > Privacy & Security > Full Disk Access.
+## What a Sunday holds
+Entrance, Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory, Consecration, Sanctus, Agnus Dei, Communion, Recessional, and notes.
+- The five Ordinaries are picked from the settings library (one tab each, in the app and in the sheet).
+- The other parts are free text: hymn number, title, tune name, sol-fa, artist or cantor.
+- Every part also has the key used and a Skipped tick.
 
-## Google Sheet sync (alternative to the Mac helper)
-`google-sheet/` holds an Apps Script that keeps a Google Sheet in sync with the app, with no install on the Mac. It runs every 15 minutes and from the sheet's **Song Selection > Sync now** menu, with the same merge rules as the Mac helper.
+## The Google Sheet
+- **Selections tab:** one block per Sunday, one row per part: Year, Date, Season, Sunday, Part, Hymn, Title, Key, Tune, Sol-fa, Skipped, Artist, and a hidden ID that links an Ordinary to its setting. Year, Date, Season and Sunday sit on the block's first row. Columns you add yourself are kept.
+- **Ordinary rows:** choose the Title from the dropdown, or type a title or sol-fa. The sync finds the matching setting, or adds a new one to the library. Change a setting itself in its own tab.
+- **Upcoming Sundays:** the next three come with empty rows ready to fill in.
+- **Part column:** common names work too ("Lord have mercy", "Lamb of God", "Creed", "Holy holy"…).
+- **Clashes:** when the app and the sheet changed the same thing since the last sync, the app wins and the sheet's value is saved in the `_history` tab.
+- **Safety stop:** a sync that would delete more than 30% of the settings or Sundays stops instead.
+
+### Set up
 1. Open the Google Sheet (signed in as the Firebase project owner), then **Extensions > Apps Script**.
 2. Paste `Code.gs` into the editor. In **Project Settings**, tick "Show appsscript.json", then paste `appsscript.json`.
 3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync**.

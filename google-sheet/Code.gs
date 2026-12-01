@@ -5,12 +5,17 @@
 // and the sheet's value is kept in the "_history" tab. Rows deleted here (that were not changed in the app) are deleted in the app.
 const PROJECT = 'song-selection-be34d';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
-const PARTS = [{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Credo',f:'credo',label:'Credo'},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'}];
+// Every part of the Mass, in order. Parts with h:1 are free text (hymn no., title, tune, sol-fa, artist);
+// the others are chosen from the settings library kept in their own tabs.
+const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1},{k:'Consecration',f:'consecration',label:'Consecration',h:1},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
+const OP = PARTS.filter(p=>!p.h);
 const OF = ['part','title','key','tunes','audio','group','artist','language','hidden'];
-const KF = PARTS.map(p=>p.f+'_k'), SFL = PARTS.map(p=>p.f+'_s');
-const SELF = ['kyrie','gloria','credo','sanctus','agnus','notes',...KF,...SFL];
+const SELF = ['notes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s']:[p.f,p.f+'_k',p.f+'_s']),[])];
 const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidden','ID'];
-const SHDR = ['Date','Day','Celebration','Season','Year',...PARTS.map(p=>p.label),'Keys used','Skipped','Notes','Key'];
+const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID'];
+// Other names people write in the Part column
+const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song'],consecration:['consecration'],sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note']};
+const hasP=(s,p)=>p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!norm(s[p.f]);
 const GREY = '#e6e6e6';
 
 /* ---------- menu ---------- */
@@ -43,7 +48,7 @@ const same=(a,b,fs)=>fs.every(f=>norm(a&&a[f])===norm(b&&b[f]));
 const pick=(o,fs)=>{const r={};fs.forEach(f=>r[f]=norm(o&&o[f]));return r};
 function m3(e,d,b,fs,kind,id,title,out){const r={};fs.forEach(f=>{const E=norm(e[f]),Dv=norm(d[f]),Bv=b?norm(b[f]):null;if(E===Dv)r[f]=Dv;else if(Bv!==null&&E===Bv)r[f]=Dv;else if(Bv!==null&&Dv===Bv)r[f]=E;else{r[f]=Dv;out.push({at:new Date().toISOString(),kind:kind,id:id,title:title,field:f,sheet:E,app:Dv,kept:'app'})}});return r}
 const byPart=(p,M)=>[...M.entries()].filter(([,o])=>o.part===p).sort((a,b)=>((a[1].order==null?1e9:a[1].order)-(b[1].order==null?1e9:b[1].order))||(a[1].title||'').localeCompare(b[1].title||'')||(a[1].artist||'').localeCompare(b[1].artist||'')||(a[1].group||'').localeCompare(b[1].group||'')||(a[1].tunes||'').localeCompare(b[1].tunes||''));
-function labels(M){const m=new Map();PARTS.forEach(p=>{const rows=byPart(p.k,M),seen={};rows.forEach(([id,o])=>{let l=o.title||'(untitled)';const by=o.artist||o.group;if(by)l+=' – '+by;seen[l]=(seen[l]||0)+1;m.set(id,{l:l,base:l,p:p.k})});const cnt={};rows.forEach(([id])=>{const x=m.get(id);if(seen[x.base]>1){cnt[x.base]=(cnt[x.base]||0)+1;x.l=x.base+' ('+cnt[x.base]+')'}})});return m}
+function labels(M){const m=new Map();OP.forEach(p=>{const rows=byPart(p.k,M),seen={};rows.forEach(([id,o])=>{let l=o.title||'(untitled)';const by=o.artist||o.group;if(by)l+=' – '+by;seen[l]=(seen[l]||0)+1;m.set(id,{l:l,base:l,p:p.k})});const cnt={};rows.forEach(([id])=>{const x=m.get(id);if(seen[x.base]>1){cnt[x.base]=(cnt[x.base]||0)+1;x.l=x.base+' ('+cnt[x.base]+')'}})});return m}
 const newId=p=>p.slice(0,3).toLowerCase()+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const readAudio=v=>{const t=norm(v);if(!t)return'';if(/^https?:\/\//i.test(t))return t;return'file:'+t.replace(/^audio\//,'')};
 const writeAudio=a=>!a?'':a.indexOf('file:')===0?a.slice(5):a;
@@ -102,7 +107,7 @@ function sync(why){
     const ORD=listDocs('ordinaries'),SEL=listDocs('selections');
     // read the part sheets
     const ex=new Map(),extra=new Map(),exSeq={},noId=[],sheetHdr={};let numDiff=false;
-    PARTS.forEach(p=>{let sh=ss.getSheetByName(p.k);if(!sh){sh=ss.insertSheet(p.k);sh.getRange(1,1,1,HDR.length).setValues([HDR]).setFontWeight('bold');sh.setFrozenRows(1)}
+    OP.forEach(p=>{let sh=ss.getSheetByName(p.k);if(!sh){sh=ss.insertSheet(p.k);sh.getRange(1,1,1,HDR.length).setValues([HDR]).setFontWeight('bold');sh.setFrozenRows(1)}
       const vals=sh.getDataRange().getValues(),hdr=vals[0].map(norm);HDR.forEach(h=>{if(hdr.indexOf(h)<0)hdr.push(h)});sheetHdr[p.k]=hdr;
       const H={};hdr.forEach((h,i)=>H[h]=i);exSeq[p.k]=[];let nth=0;
       for(let r=1;r<vals.length;r++){const row=vals[r],g=h=>H[h]!=null&&H[h]<row.length?norm(row[H[h]]):'';const title=g('Title');if(!title)continue;nth++;if(g('#')!==String(nth))numDiff=true;
@@ -121,24 +126,19 @@ function sync(why){
     if(ORD.size>0&&dels>Math.max(5,ORD.size*.3)){const m='Stopped: this sync would delete '+dels+' settings in the app. Check the sheet, then use Sync now.';setMeta(m,[]);return m}
     // row order
     const eqA=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]),finOrd=new Map(),ordOps=[],seqs={};let orderDiff=false;
-    PARTS.forEach(p=>{const inF=id=>fin.has(id)&&fin.get(id).part===p.k;const eS=exSeq[p.k].map(h=>h.id).filter(inF),dS=byPart(p.k,ORD).map(x=>x[0]).filter(inF),bS=base&&base.seq&&base.seq[p.k]?base.seq[p.k].filter(inF):null,has=dS.some(id=>ORD.get(id).order!=null);
+    OP.forEach(p=>{const inF=id=>fin.has(id)&&fin.get(id).part===p.k;const eS=exSeq[p.k].map(h=>h.id).filter(inF),dS=byPart(p.k,ORD).map(x=>x[0]).filter(inF),bS=base&&base.seq&&base.seq[p.k]?base.seq[p.k].filter(inF):null,has=dS.some(id=>ORD.get(id).order!=null);
       let useE=false;if(!eqA(eS,dS)){if(!base&&!has)useE=true;else if(bS&&eqA(dS,bS)&&!eqA(eS,bS))useE=true;else if(bS&&!eqA(eS,bS))clash.push({at:now,kind:'order',id:p.k,title:p.label+' row order',field:'order',sheet:eS.map(i=>fin.get(i).title).join(' / '),app:dS.map(i=>fin.get(i).title).join(' / '),kept:'app'})}
       let sq=useE?eS:dS;sq=sq.concat([...fin.keys()].filter(id=>inF(id)&&sq.indexOf(id)<0));seqs[p.k]=sq;if(!eqA(eS,sq))orderDiff=true;
       if(useE)sq.forEach((id,i)=>{const v=(i+1)*10;finOrd.set(id,v);if(ORD.has(id)&&ORD.get(id).order!==v)ordOps.push([id,v])});else sq.forEach(id=>{const v=ORD.has(id)?ORD.get(id).order:null;if(v!=null)finOrd.set(id,v)})});
     // selections
-    const L0=labels(fin),byLabel={};L0.forEach((x,id)=>byLabel[x.p+'|'+x.l]=id);
-    let sws=ss.getSheetByName('Selections');const exS=new Map();
-    if(sws){const vals=sws.getDataRange().getValues(),H={};vals[0].forEach((h,i)=>H[norm(h)]=i);
-      for(let r=1;r<vals.length;r++){const row=vals[r],g=h=>H[h]!=null?norm(row[H[h]]):'';const k=g('Key');if(!k)continue;const s={notes:g('Notes')};
-        PARTS.forEach(p=>{const v=g(p.label);s[p.f]=!v?'':(byLabel[p.k+'|'+v]||'?'+v);s[p.f+'_k']='';s[p.f+'_s']=''});
-        const pf=t=>PARTS.find(p=>[p.label,p.k].some(l=>l.toLowerCase()===norm(t).toLowerCase()));
-        g('Keys used').split(';').forEach(x=>{const m=x.match(/^\s*([^:]+):\s*(.*)$/),pp=m&&pf(m[1]);if(pp)s[pp.f+'_k']=norm(m[2])});
-        g('Skipped').split(/[;,]/).forEach(x=>{const pp=pf(x);if(pp)s[pp.f+'_s']='Yes'});exS.set(k,s)}}
+        const SS=readSel(ss,fin,dbOps,seqs,finOrd),exS=SS.exS;let L0=labels(fin);
     const finS=new Map(),sOps=[],empty=x=>!x||SELF.every(f=>!norm(x[f]));
     new Set([...exS.keys(),...SEL.keys(),...Object.keys(Bs)]).forEach(k=>{const e=exS.get(k),d=SEL.has(k)?pick(SEL.get(k),SELF):null,b=Bs[k],E=empty(e)?null:e,Dd=empty(d)?null:d;
       if(E&&Dd){const r=m3(E,Dd,b,SELF,'selection',k,k,clash);finS.set(k,r);if(!same(r,Dd,SELF))sOps.push(['set',k,r])}
       else if(E&&!Dd){if(b&&same(E,b,SELF)){}else{finS.set(k,pick(E,SELF));sOps.push(['set',k,E])}}
-      else if(!E&&Dd){if(b&&same(Dd,b,SELF)&&sws)sOps.push(['del',k]);else finS.set(k,Dd)}});
+      else if(!E&&Dd){if(b&&same(Dd,b,SELF))sOps.push(['del',k]);else finS.set(k,Dd)}});
+    const sdel=sOps.filter(o=>o[0]==='del').length;
+    if(SEL.size>0&&sdel>Math.max(5,SEL.size*.3)){const m='Stopped: this sync would clear '+sdel+' Sundays in the app. Check the Selections tab, then use Sync now.';setMeta(m,[]);return m}
     // write to the app
     const setIds=new Set(dbOps.filter(o=>o[0]==='set').map(o=>o[1]));
     ordOps.forEach(([id,v])=>{if(!setIds.has(id))updDoc('ordinaries/'+id,{order:v,updatedAt:now,src:'sheet'})});
@@ -147,8 +147,9 @@ function sync(why){
     // write to the sheet
     const exSig=JSON.stringify([...ex.entries()].map(([k,v])=>[k,pick(v,OF)]).sort()),finSig=JSON.stringify([...fin.entries()].map(([k,v])=>[k,pick(v,OF)]).sort());
     const selSig=m=>JSON.stringify([...m.entries()].filter(([,v])=>!empty(v)).map(([k,v])=>[k,pick(v,SELF)]).sort());
-    const needX=orderDiff||numDiff||!base||exSig!==finSig||noId.length>0||!sws||selSig(exS)!==selSig(finS);
-    if(needX)writeSheets(ss,fin,extra,finS,L0,seqs,sheetHdr);
+    L0=labels(fin);
+    const needX=orderDiff||numDiff||!base||exSig!==finSig||noId.length>0||SS.fix||selSig(exS)!==selSig(finS);
+    if(needX){writeSheets(ss,fin,extra,seqs,sheetHdr);writeSel(SS,finS,fin,L0)}
     saveState({at:now,ord:Object.fromEntries([...fin.entries()].map(([k,v])=>[k,pick(v,OF)])),sel:Object.fromEntries([...finS.entries()].map(([k,v])=>[k,pick(v,SELF)])),seq:seqs});
     logHistory(clash);
     const n=dbOps.length+sOps.length+ordOps.length;
@@ -159,20 +160,103 @@ function sync(why){
 }
 function setMeta(msg,clash){let prev=[];try{const m=req('get','/meta/sync');prev=(m&&m.fields&&m.fields.clashes)?fromV(m.fields.clashes):[]}catch(e){}
   const c=(prev||[]).concat(clash.map(x=>({at:x.at,kind:x.kind,id:x.id,title:x.title||'',field:x.field||'',excel:String(x.sheet).slice(0,300),phone:String(x.app).slice(0,300),kept:'app'}))).slice(-20);
-  setDoc('meta/sync',{at:new Date().toISOString(),msg:msg+' (Google Sheet)',clashes:c})}
+  setDoc('meta/sync',{at:new Date().toISOString(),msg:msg+' (Google Sheet)',clashes:c,sheet:SpreadsheetApp.getActive().getUrl()})}
 
-function writeSheets(ss,fin,extra,finS,L0,seqs,sheetHdr){
-  PARTS.forEach(p=>{const sh=ss.getSheetByName(p.k),hdr=sheetHdr[p.k],rows=seqs[p.k].map(id=>[id,fin.get(id)]);
+function writeSheets(ss,fin,extra,seqs,sheetHdr){
+  OP.forEach(p=>{const sh=ss.getSheetByName(p.k),hdr=sheetHdr[p.k],rows=seqs[p.k].map(id=>[id,fin.get(id)]);
     const out=rows.map(([id,o],i)=>{const k=extra.get(id)||{};return hdr.map(h=>h==='#'?i+1:h==='Title'?o.title:h==='Key'?o.key:h==='Tunes'?sfa(o.tunes):h==='Audio'?writeAudio(o.audio):h==='Group'?o.group:h==='Artist'?o.artist:h==='Language'?o.language:h==='Hidden'?(o.hidden==='Yes'?'Yes':''):h==='ID'?id:(k[h]!=null?k[h]:''))});
     sh.getRange(1,1,1,hdr.length).setValues([hdr]).setFontWeight('bold');
     const last=Math.max(sh.getLastRow(),rows.length+1);if(last>1)sh.getRange(2,1,last-1,hdr.length).clearContent().setBackground(null).setFontColor(null).setFontStyle(null);
     if(out.length){hdr.forEach((h,c)=>{if(h!=='#')sh.getRange(2,c+1,out.length,1).setNumberFormat('@')});sh.getRange(2,1,out.length,hdr.length).setValues(out);rows.forEach(([,o],i)=>{if(o.hidden==='Yes')sh.getRange(i+2,1,1,hdr.length).setBackground(GREY).setFontColor('#8a8a8a').setFontStyle('italic')})}
     sh.setFrozenRows(1)});
-  let sh=ss.getSheetByName('Selections');if(!sh){sh=ss.insertSheet('Selections');sh.setFrozenRows(1);sh.setFrozenColumns(3)}
-  const days=allDays(),lab=v=>!v?'':v.indexOf('?')===0?v.slice(1):((L0.get(v)||{}).l||'(deleted setting)');
-  const out=days.map(d=>{const s=finS.get(d.key)||{},dt=new Date(d.date+'T12:00:00Z');return[dt,Utilities.formatDate(dt,'UTC','EEE'),d.name,d.season,d.cyc,...PARTS.map(p=>lab(s[p.f])),PARTS.filter(p=>s[p.f+'_k']).map(p=>p.label+': '+s[p.f+'_k']).join('; '),PARTS.filter(p=>s[p.f+'_s']==='Yes').map(p=>p.label).join('; '),s.notes||'',d.key]});
-  const last=Math.max(sh.getLastRow(),out.length+1);if(last>1)sh.getRange(2,1,last-1,SHDR.length).clearContent();
-  sh.getRange(1,1,1,SHDR.length).setValues([SHDR]).setFontWeight('bold').setBackground('#8f1d2c').setFontColor('#ffffff');
-  sh.getRange(2,2,out.length,SHDR.length-1).setNumberFormat('@');sh.getRange(2,1,out.length,1).setNumberFormat('d mmm yyyy');sh.getRange(2,1,out.length,SHDR.length).setValues(out);
-  PARTS.forEach((p,i)=>{const list=[...L0.values()].filter(x=>x.p===p.k).map(x=>x.l).sort();if(list.length)sh.getRange(2,6+i,out.length,1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(list.slice(0,500),true).setAllowInvalid(true).build())});
+}
+
+/* ---------- the Selections tab: one row per part, one block per Sunday ---------- */
+const compact=t=>unsfa(t).replace(/\s+/g,'').toLowerCase();
+const colA=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+const isTrue=v=>v===true||/^(y|yes|true|1|x|✓)$/i.test(norm(v));
+const cellText=v=>typeof v==='number'?(Number.isInteger(v)?String(v):String(v)):norm(v);
+function dayMap(){const m={};allDays().forEach(d=>{if(!m[d.date]||d.key===d.date)m[d.date]=d.key});return m}
+function isoOf(v){if(v instanceof Date&&!isNaN(v))return Utilities.formatDate(v,Session.getScriptTimeZone(),'yyyy-MM-dd');const t=norm(v);if(!t)return'';if(/^\d{4}-\d{2}-\d{2}/.test(t))return t.slice(0,10);const d=new Date(t);return isNaN(d)?'':Utilities.formatDate(d,Session.getScriptTimeZone(),'yyyy-MM-dd')}
+function partOf(label,fin){const l=norm(label).toLowerCase().replace(/[.:]+$/,'');if(!l)return null;
+  for(const f in ALIAS)if(ALIAS[f].indexOf(l)>=0)return f==='notes'?{notes:1}:{p:PARTS.find(x=>x.f===f)};
+  const p=PARTS.find(x=>x.k.toLowerCase()===l||x.label.toLowerCase()===l);if(p)return{p:p};
+  // a setting's own name used as the part (e.g. "Obong Tua Nnyin")
+  for(const [id,o] of fin){const t=norm(o.title).toLowerCase();if(t&&(t===l||t.indexOf(l+' ')===0))return{p:OP.find(x=>x.k===o.part),named:norm(label)}}
+  return null}
+function selSheet(ss){let sh=ss.getSheetByName('Selections');
+  if(!sh){sh=ss.getSheets().find(s=>{const lc=s.getLastColumn();if(lc<1)return false;const h=s.getRange(1,1,1,lc).getValues()[0].map(x=>norm(x).toLowerCase());return h.indexOf('date')>=0&&h.indexOf('part')>=0})||null;if(sh)sh.setName('Selections')}
+  if(!sh)sh=ss.insertSheet('Selections');
+  let lc=Math.max(1,sh.getLastColumn()),hdr=sh.getRange(1,1,1,lc).getValues()[0].map(norm),fix=false;
+  if(hdr.every(h=>!h)){hdr=SHDR.slice();fix=true}
+  else{if(hdr.indexOf('Sol-fa')<0){const t=hdr.indexOf('Tune');if(t>=0){sh.insertColumnAfter(t+1);hdr.splice(t+1,0,'Sol-fa');fix=true}}
+    SHDR.forEach(h=>{if(hdr.indexOf(h)<0){hdr.push(h);fix=true}})}
+  if(fix)sh.getRange(1,1,1,hdr.length).setValues([hdr]);
+  return{sh:sh,hdr:hdr,fix:fix}}
+function readSel(ss,fin,dbOps,seqs,finOrd){
+  const T=selSheet(ss),sh=T.sh,hdr=T.hdr,H={};hdr.forEach((h,i)=>{if(h&&H[h]==null)H[h]=i});
+  const xIdx=hdr.map((h,i)=>i).filter(i=>SHDR.indexOf(hdr[i])<0||H[hdr[i]]!==i);
+  const lr=sh.getLastRow(),vals=lr>1?sh.getRange(2,1,lr-1,hdr.length).getValues():[];
+  const DM=dayMap(),exS=new Map(),xCells={},xRows={},seen={},created=[];let fix=T.fix,day=null;
+  const blank=()=>{const o={};SELF.forEach(f=>o[f]='');return o};
+  let L=labels(fin);
+  vals.forEach(row=>{const g=h=>H[h]==null?'':row[H[h]],t=h=>cellText(g(h));
+    const iso=isoOf(g('Date'));if(iso){day=DM[iso]||iso;if(!exS.has(day))exS.set(day,blank())}
+    if(!day)return;
+    const pl=t('Part'),known=['Hymn','Title','Key','Tune','Sol-fa','Artist','ID'].some(h=>t(h))||isTrue(g('Skipped')),xs=xIdx.filter(i=>norm(row[i])!=='');
+    if(!pl&&!known&&!xs.length)return;
+    const s=exS.get(day),P=partOf(pl,fin);
+    const keepX=k=>{if(xs.length){xCells[day+'|'+k]={};xs.forEach(i=>xCells[day+'|'+k][i]=row[i])}};
+    if(P&&P.notes){if(!seen[day+'|notes']){seen[day+'|notes']=1;s.notes=t('Title');keepX('notes');return}}
+    if(!P||P.notes||seen[day+'|'+P.p.f]){(xRows[day]=xRows[day]||[]).push(row.slice());return}
+    const p=P.p;seen[day+'|'+p.f]=1;keepX(p.f);
+    let title=t('Title'),sol=t('Sol-fa');if(/^\|/.test(title)){if(!sol)sol=title;title='';fix=true}
+    title=title.replace(/^\((.*)\)$/,'$1').trim();
+    s[p.f+'_s']=isTrue(g('Skipped'))?'Yes':'';
+    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');if(pl!==p.label)fix=true;return}
+    // a setting from the library
+    const key=t('Key'),artist=t('Artist'),id0=t('ID'),inP=[...fin.entries()].filter(([,o])=>o.part===p.k);
+    let id=null;const o0=id0&&fin.get(id0);
+    if(o0&&o0.part===p.k&&(!title||title===o0.title||(L.get(id0)||{}).l===title))id=id0;
+    if(!id&&title){const hit=inP.find(([k])=>(L.get(k)||{}).l===title);if(hit)id=hit[0]}
+    if(!id&&sol){const c=compact(sol),c8=c.replace(/[',]/g,''),cut=x=>x.replace(/[|:.\-]+$/,''),pre=(a,b)=>{a=cut(a);b=cut(b);return a.length>=14&&b.length>=14&&(a.indexOf(b)===0||b.indexOf(a)===0)};
+      const hit=inP.find(([,o])=>o.tunes&&compact(o.tunes)===c)||inP.find(([,o])=>o.tunes&&compact(o.tunes).replace(/[',]/g,'')===c8&&c8.length>=12)||inP.find(([,o])=>o.tunes&&pre(compact(o.tunes),c));if(hit)id=hit[0]}
+    const want=(title||P.named||'').toLowerCase();
+    if(!id&&want&&!sol){const hits=inP.filter(([,o])=>norm(o.title).toLowerCase()===want);const h2=artist?hits.filter(([,o])=>norm(o.artist||o.group).toLowerCase()===artist.toLowerCase()):[];id=(h2[0]||hits[0]||[])[0]||null;
+      if(!id&&P.named){const h=inP.find(([,o])=>norm(o.title).toLowerCase().indexOf(want+' ')===0&&!o.tunes);if(h)id=h[0]}}
+    if(!id&&(title||sol||P.named)){id=newId(p.k)+created.length;const o={part:p.k,title:title||P.named||(pl&&pl!==p.label?pl:p.label),key:key,tunes:unsfa(sol),audio:'',group:'',artist:artist,language:'',hidden:''};
+      fin.set(id,pick(o,OF));dbOps.push(['set',id,o]);finOrd.set(id,Math.max(0,...(seqs[p.k]||[]).map(x=>finOrd.get(x)||0))+10);seqs[p.k]=(seqs[p.k]||[]).concat([id]);created.push(id);L=labels(fin)}
+    if((id||'')!==id0)fix=true;if(pl!==p.label)fix=true;
+    s[p.f]=id||'';const o=id&&fin.get(id);s[p.f+'_k']=o&&key===norm(o.key)?'':key});
+  return{exS:exS,sh:sh,hdr:hdr,xCells:xCells,xRows:xRows,fix:fix||created.length>0,created:created}}
+function writeSel(T,finS,fin,L0){
+  const sh=T.sh,hdr=T.hdr,H={};hdr.forEach((h,i)=>{if(h&&H[h]==null)H[h]=i});const W=hdr.length;
+  const days=allDays(),byKey=new Map(days.map(d=>[d.key,d])),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
+  const used=k=>finS.has(k)&&PARTS.some(p=>hasP(finS.get(k),p))||(finS.get(k)||{}).notes||T.xRows[k];
+  const keys=new Set([...finS.keys()].filter(used).concat(Object.keys(T.xRows)));
+  days.filter(d=>d.date>=today&&!keys.has(d.key)).slice(0,3).forEach(d=>keys.add(d.key+'|t'));
+  const out=[],kind=[];
+  [...keys].sort().forEach(kk=>{const tmpl=/\|t$/.test(kk),k=kk.replace(/\|t$/,''),d=byKey.get(k)||{date:k.slice(0,10),name:'',season:'',cyc:''},s=finS.get(k)||{},rows=[];
+    const mk=(part,f)=>{const r=new Array(W).fill('');r[H['Part']]=part;const x=T.xCells[k+'|'+f]||{};for(const i in x)r[i]=x[i];return r};
+    (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(p.label,p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
+      if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a'])}
+      else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Artist',o?(o.artist||o.group):'');set('ID',o?id:'')}
+      rows.push([r,'p',p])});
+    if(s.notes)rows.push([(()=>{const r=mk('Notes','notes');r[H['Title']]=s.notes;return r})(),'n']);
+    (T.xRows[k]||[]).forEach(x=>{const r=new Array(W).fill('');x.forEach((v,i)=>{if(i<W)r[i]=v});rows.push([r,'x'])});
+    if(!rows.length)return;
+    const f=rows[0][0],m=String(d.name||'').match(/^(\d+)\w\w Sunday in Ordinary/);
+    f[H['Year']]=d.cyc||'';f[H['Date']]=new Date(d.date+'T12:00:00');f[H['Season']]=String(d.season||'').toUpperCase();f[H['Sunday']]=m?Number(m[1]):(d.name||'');
+    rows.forEach((x,i)=>{out.push(x[0]);kind.push(i===0?['f',x[1],x[2]]:['r',x[1],x[2]])});out.push(new Array(W).fill(''));kind.push(['b'])});
+  const last=Math.max(sh.getLastRow(),out.length+1);
+  if(last>1){const all=sh.getRange(2,1,last-1,W);all.clearContent();all.clearDataValidations();all.setFontWeight('normal')}
+  if(!out.length)return;
+  const txt=['Part','Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Sunday'].filter(h=>H[h]!=null);
+  txt.forEach(h=>sh.getRange(2,H[h]+1,out.length,1).setNumberFormat('@'));sh.getRange(2,H['Date']+1,out.length,1).setNumberFormat('ddd d mmm yyyy');
+  const cb=[];kind.forEach((k,i)=>{if(k[1]==='p')cb.push(colA(H['Skipped']+1)+(i+2))});if(cb.length)sh.getRangeList(cb).insertCheckboxes();
+  sh.getRange(2,1,out.length,W).setValues(out);
+  const firsts=[];kind.forEach((k,i)=>{if(k[0]==='f')firsts.push('A'+(i+2)+':'+colA(H['Part']+1)+(i+2))});if(firsts.length)sh.getRangeList(firsts).setFontWeight('bold');
+  const lists={};OP.forEach(p=>{const l=[...L0.entries()].filter(([id,x])=>x.p===p.k&&(fin.get(id)||{}).hidden!=='Yes').map(([,x])=>x.l).sort();if(l.length)lists[p.k]=SpreadsheetApp.newDataValidation().requireValueInList(l.slice(0,500),true).setAllowInvalid(true).build()});
+  kind.forEach((k,i)=>{if(k[1]==='p'&&!k[2].h&&lists[k[2].k])sh.getRange(i+2,H['Title']+1).setDataValidation(lists[k[2].k])});
+  sh.getRange(1,1,1,W).setFontWeight('bold');sh.setFrozenRows(1);sh.hideColumns(H['ID']+1);
 }
