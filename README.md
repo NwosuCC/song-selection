@@ -21,3 +21,9 @@ A small web app for managing the Ordinaries of the Mass a choir knows and sings 
 2. Install Node.js LTS from https://nodejs.org if `node -v` doesn't work in Terminal.
 3. In Terminal: `cd mac-helper && ./install.sh`
 4. Check `~/.song-selection/helper.log`. If it says "Operation not permitted", allow `node` in System Settings > Privacy & Security > Full Disk Access.
+
+## Google Sheet sync (alternative to the Mac helper)
+`google-sheet/` holds an Apps Script that keeps a Google Sheet in sync with the app, with no install on the Mac. It runs every 15 minutes and from the sheet's **Song Selection > Sync now** menu, with the same merge rules as the Mac helper.
+1. Open the Google Sheet (signed in as the Firebase project owner), then **Extensions > Apps Script**.
+2. Paste `Code.gs` into the editor. In **Project Settings**, tick "Show appsscript.json", then paste `appsscript.json`.
+3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync**.
