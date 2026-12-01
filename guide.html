@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Selection: how it was built</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE a choir director's handbook: calm, complete, practical
+   IDEA the bound order-of-service booklet: crimson binding, ruled pages, rubrics in red
+   PICTURE the system as one diagram: phone and Mac, the app, Firebase, the Google Sheet, Drive
+   COLOUR white page, hymnal crimson #8f1d2c, season green/violet/gold as small accents
+   TYPE Libre Caslon Text for headings, Inter for text, JetBrains Mono for sol-fa and code
+   LAYOUT crimson title band with the diagram, section links, then chapters in one reading column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141113);--ink:light-dark(#1d1719,#efe8ea);--mute:light-dark(#61575b,#b0a5a9);--rule:light-dark(#e6dee0,#30292c);--soft:light-dark(#faf5f5,#1b1619);--red:light-dark(#8f1d2c,#d6607a);--band:light-dark(#8f1d2c,#3a1018);--green:light-dark(#2f6b3a,#7cc08a);--gold:light-dark(#9a6a00,#e2b453);--violet:light-dark(#5b3a8c,#b59be0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+a{color:var(--red)}
+h1,h2,h3{font-family:'Libre Caslon Text',Georgia,serif;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,34px);margin:0 0 14px}h3{font-size:20px;margin:26px 0 8px}
+p{margin:0 0 12px}ul,ol{margin:0 0 14px;padding-left:1.25em}li{margin:4px 0}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;font:13.5px/1.5 'JetBrains Mono',monospace;margin:0 0 14px}
+.top{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(24px,4vw,44px)}
+.top .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center}
+.top p{color:#f6e6e9;font-size:17px;max-width:46ch}.top .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.top .links a{color:#fff;border:1px solid #ffffff88;border-radius:9px;padding:10px 14px;text-decoration:none;font-weight:600;font-size:15px}
+.top .links a:first-child{background:#fff;color:#8f1d2c;border-color:#fff}
+.fig{position:relative;min-height:330px;background:#ffffff10;border:1px solid #ffffff30;border-radius:14px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+nav.scroll{position:relative;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);white-space:nowrap}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14.5px;padding:7px 11px;border-radius:7px}nav.scroll a:hover{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);border-bottom:1px solid var(--rule)}.band>.in{max-width:820px;margin:0 auto}
+.wide>.in{max-width:1100px}
+.rub{color:var(--red);font-weight:600}
+.tl{list-style:none;padding:0;margin:0;border-left:3px solid var(--red)}
+.tl li{position:relative;padding:0 0 16px 22px;margin:0}.tl li::before{content:'';position:absolute;left:-8px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.tl b{display:block}
+table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}th{font-weight:600;background:var(--soft)}
+.note{background:var(--soft);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:8px;padding:12px 14px;margin:0 0 16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 24px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:14px 16px}.card h3{margin-top:0}
+.sol{font-family:'JetBrains Mono',monospace}
+.copy{float:right;font:600 13px Inter,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer;min-height:32px}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:760px){.top .in{grid-template-columns:1fr}.fig{min-height:300px}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:5 6;animation:f 1.6s linear infinite}@keyframes f{to{stroke-dashoffset:-22}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div>
+  <h1>Song Selection: how it was built</h1>
+  <p>A choir's song planner that started as a Claude artifact beside an Excel file, and ended up as an independent web app any member can open on a phone or a Mac. It is backed by Firebase and kept in step with a Google Sheet.</p>
+  <div class="links"><a href="https://nwosucc.github.io/song-selection/">Open the app</a><a href="https://github.com/NwosuCC/song-selection">Source on GitHub</a></div>
+ </div>
+ <div class="fig" aria-label="How the parts connect"><svg id="dia" role="img" aria-label="Phones and Macs open the app from GitHub Pages; the app reads and writes Firebase; an Apps Script inside the Google Sheet syncs with Firebase every 15 minutes and saves a weekly backup to Google Drive."></svg></div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#story">The story</a><a href="#parts">How it fits together</a><a href="#data">Data</a><a href="#sync">The sheet sync</a><a href="#app">Using the app</a><a href="#setup">Setting it up again</a><a href="#security">Security</a><a href="#care">Looking after it</a><a href="#trouble">Troubleshooting</a><a href="#next">What's next</a><a href="#files">Files</a></nav>
+
+<section class="band" id="story"><div class="in">
+<h2>The story, start to finish</h2>
+<p>Each step answered a real need from rehearsal and Sunday planning. Here is the order it happened in.</p>
+<ol class="tl">
+<li><b>A summary of the Index folder.</b>It started as a one-page overview of the choir's song files in <code>Choir/Songs/Index</code>.</li>
+<li><b>Mass Ordinaries, a Claude artifact.</b>An app for the five Ordinaries (Kyrie, Gloria, Credo, Sanctus, Agnus Dei), kept in sync with <code>library-ordinaries.xlsx</code> on the Mac through the Claude desktop app. Batch sync, with the app winning on a clash, a Selections tab first, a Hidden tab instead of delete, tabs at the top and row reordering.</li>
+<li><b>Planning Sundays.</b>Selections became a view of the liturgical year, one line per part with an Edit button. Then came a Key column and an Audio column (MIDI or a link, for members still learning sol-fa), and sol-fa written with real super- and subscripts (<span class="sol">d¹ t₁ l₁</span>).</li>
+<li><b>Polish from use.</b>The setting form no longer closes on a stray tap and has a Reset button; Title and Tunes are required. The Selections view became an aligned grid: part, title, sol-fa, key, Skipped. The edit form has one dropdown per line that shows each setting's sol-fa, a key-used box and a Skipped tick. Search accepts a month ("Nov").</li>
+<li><b>Sharing with the choir.</b>Members without Claude accounts needed the plan, so each Sunday got a Share button that sends the songs, keys and sol-fa (and MIDI files) as a WhatsApp-ready message.</li>
+<li><b>The Sung column.</b>A dot shows how recently each setting was sung: green within 2 months, yellow within 4, grey otherwise. Beside it sit the last date and a count.</li>
+<li><b>Going independent.</b>To work without a Claude subscription, the app moved to GitHub Pages with Firebase for data and Google sign-in. A small adapter let the same app code run unchanged. The data was imported in one tap.</li>
+<li><b>Google Sheet instead of Excel.</b>A Mac helper for Excel was built, then replaced by an Apps Script inside the choir's own Google Sheet. It needs nothing installed and runs even when the Mac is off.</li>
+<li><b>Every part of the Mass.</b>The sheet already logged whole Masses, so the app grew from 5 parts to 12, from the Entrance to the Recessional, with hymn numbers, tune names and the psalm cantor. The sync adopted the sheet's own layout, and its first three Sundays were brought in.</li>
+<li><b>Touch-ups.</b>The calendar now rolls forward each year. Repeat warnings appear when picking songs, a backup goes to Drive weekly, the Firebase key can be locked to the site, and the old artifact now points to the new app.</li>
+</ol>
+</div></section>
+
+<section class="band wide" id="parts"><div class="in">
+<h2>How it fits together</h2>
+<div class="two">
+<div class="card"><h3>The app</h3><p>One HTML page (<code>index.html</code>) served free by GitHub Pages at <a href="https://nwosucc.github.io/song-selection/">nwosucc.github.io/song-selection</a>. It installs like an app on phones ("Add to Home Screen") and on the Mac (Chrome: Install), and works offline thanks to a service worker and Firebase's local cache.</p></div>
+<div class="card"><h3>Firebase</h3><p>Project <code>song-selection-be34d</code>. Firestore holds the data, Google sign-in decides who can edit. Anyone with the link can read. Only the editor account can write, which <code>firestore.rules</code> enforces on Google's side.</p></div>
+<div class="card"><h3>The Google Sheet</h3><p>An Apps Script inside the sheet runs every 15 minutes under the owner's Google account. It sends sheet changes to Firebase and app changes to the sheet. There's also a Song Selection menu with Sync now.</p></div>
+<div class="card"><h3>Google Drive</h3><p>Every Monday at 3 AM the same script saves the whole database as one JSON file in the "Song Selection backups" folder, keeping the latest 12.</p></div>
+</div>
+<div class="note"><b>No Claude needed to run it.</b> Claude built it, but day to day it is GitHub, Firebase and Google, all on free tiers, under your own accounts.</div>
+</div></section>
+
+<section class="band" id="data"><div class="in">
+<h2>The data</h2>
+<p>Firestore has four collections. Every document is plain text fields, so the backups are easy to read.</p>
+<table class="stack"><thead><tr><th>Collection</th><th>One document is</th><th>Fields</th></tr></thead><tbody>
+<tr><td><code>ordinaries</code></td><td>A setting in the library</td><td>part, title, key, tunes (sol-fa), audio, group, artist, language, hidden, order</td></tr>
+<tr><td><code>selections</code></td><td>One day, keyed by date (e.g. <code>2026-11-29</code>, or <code>…-vigil</code>)</td><td>For each Ordinary: the setting id, <code>_k</code> key used, <code>_s</code> skipped. For each other part: the title, <code>_h</code> hymn no., <code>_n</code> tune name, <code>_t</code> sol-fa, <code>_a</code> artist or cantor, <code>_k</code>, <code>_s</code>. Plus <code>notes</code>.</td></tr>
+<tr><td><code>audio</code></td><td>An attached audio file</td><td>name, type, size, data (base64, under 600 KB)</td></tr>
+<tr><td><code>meta</code></td><td>Sync status</td><td><code>meta/sync</code>: when the sheet last synced, its message, recent clashes, and the sheet's link (shown to the editor only)</td></tr>
+</tbody></table>
+<h3>The twelve parts</h3>
+<p>Entrance, <span class="rub">Kyrie</span>, <span class="rub">Gloria</span>, Psalm, Alleluia, <span class="rub">Credo</span>, Offertory, Consecration, <span class="rub">Sanctus</span>, <span class="rub">Agnus Dei</span>, Communion, Recessional. The five in red come from the settings library. The others are free text.</p>
+<h3>Sol-fa</h3>
+<p>Sol-fa is stored in plain keyboard form and shown with proper marks: <code>d'</code> becomes <span class="sol">d¹</span>, <code>t,</code> becomes <span class="sol">t₁</span>, and doubled marks give <span class="sol">²</span> and <span class="sol">₂</span>. You can type either form.</p>
+<h3>The calendar</h3>
+<p>The app works out the liturgical year itself: Advent to Christ the King, the Sunday cycle (A, B, C), Easter and the feasts that follow it, Gloria-less seasons, and the solemnities that replace a Sunday. Every year from 2025 up to the next one is listed, so a new year appears without any change.</p>
+</div></section>
+
+<section class="band" id="sync"><div class="in">
+<h2>The Google Sheet sync</h2>
+<h3>Tabs</h3>
+<ul>
+<li><b>Selections:</b> your own layout. One block per Sunday, one row per part: Year, Date, Season, Sunday, Part, Hymn, Title, Key, Tune, Sol-fa, Skipped, Artist, and a hidden ID. Columns you add yourself are kept with their row.</li>
+<li><b>Kyrie, Gloria, Credo, Sanctus, Agnus:</b> the settings library, with #, Title, Key, Tunes, Audio, Group, Artist, Language, Hidden and ID. Hidden settings are greyed.</li>
+<li><b>_history</b> (visible) records clashes. <b>_sync</b> (hidden) stores the last agreed state.</li>
+</ul>
+<h3>Rules</h3>
+<ol>
+<li><b>Three-way, field by field.</b> Each sync compares the sheet, the app, and the last agreed state. Whichever side changed a field since then wins.</li>
+<li><b>The app wins a clash.</b> If both changed the same field, the app's value is kept and the sheet's goes to <code>_history</code>.</li>
+<li><b>Deleting.</b> Deleting a row or a Sunday's block in the sheet deletes it in the app, unless the app changed it in the meantime.</li>
+<li><b>Safety stop.</b> A sync that would delete more than 30% of settings or Sundays (and more than 5) stops and says so.</li>
+<li><b>Row order.</b> Order in a library tab follows whichever side changed it.</li>
+</ol>
+<h3>How an Ordinary row is matched</h3>
+<p>The sync tries, in order:</p>
+<ol>
+<li>the hidden ID, if the Title still fits it;</li>
+<li>the dropdown label (title, with " – artist" if there is one);</li>
+<li>the sol-fa: the same notes, the same notes an octave apart, or one being the start of the other;</li>
+<li>the title;</li>
+<li>otherwise it adds a new setting to the library.</li>
+</ol>
+<p>The Part column accepts common names too: "Lord have mercy", "Glory to God", "I believe", "Holy holy", "Lamb of God", or a setting's own name such as "Obong Tua Nnyin".</p>
+<h3>Upcoming Sundays</h3>
+<p>The next three days without songs come with empty part rows, ready to fill in from the sheet.</p>
+</div></section>
+
+<section class="band" id="app"><div class="in">
+<h2>Using the app</h2>
+<div class="two">
+<div><h3>Everyone</h3><ul><li>Open the link; install it from the browser menu.</li><li>Pick the year, search a Sunday, a month ("Nov"), a date or a song ("Greensleeves").</li><li>Tap Share on a Sunday to send it to WhatsApp.</li><li>Tap an Audio button to hear a MIDI or recording.</li></ul></div>
+<div><h3>The editor</h3><ul><li>Tap "Sign in to edit" and use the editor's Google account.</li><li>Edit a Sunday: pick Ordinaries from dropdowns (each shows its sol-fa and when it was last sung), type hymns. A title or hymn number used before fills in the rest.</li><li>A warning shows if a song was also sung within 6 weeks.</li><li>Library tabs: Add, edit, reorder, hide, attach audio. The Sung column shows how recently each was sung.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="setup"><div class="in">
+<h2>Setting it up again from scratch</h2>
+<p>You won't need this unless you start over, or set up a copy for another choir.</p>
+<h3>1. Firebase (console.firebase.google.com)</h3>
+<ol>
+<li>Create a project, and leave Google Analytics off.</li>
+<li>Go to Build → Authentication → Get started → Sign-in method, and enable Google. Under Settings → Authorized domains, add <code>nwosucc.github.io</code> (or your own site).</li>
+<li>Go to Build → Firestore Database → Create database. Pick Standard edition, start in production mode, and choose a nearby location.</li>
+<li>Under Firestore → Rules, paste <code>firestore.rules</code> with your editor email, then Publish.</li>
+<li>Under Project settings → Your apps, add a Web app. Copy the <code>firebaseConfig</code> values into <code>config.js</code>, together with the editor email.</li>
+</ol>
+<h3>2. GitHub Pages</h3>
+<ol><li>Put the repository's files on GitHub.</li><li>Under Settings → Pages, choose to deploy from the <code>main</code> branch, root folder. The site appears at <code>https://&lt;user&gt;.github.io/&lt;repo&gt;/</code> within a minute.</li><li>To publish a change, push to <code>main</code>. Raise the cache name in <code>sw.js</code> so installed copies update.</li></ol>
+<h3>3. The Google Sheet</h3>
+<ol><li>Open the sheet signed in as the Firebase project owner, then go to Extensions → Apps Script.</li><li>Paste <code>google-sheet/Code.gs</code>. In Project Settings, tick "Show appsscript.json" and paste <code>google-sheet/appsscript.json</code>. Save.</li><li>Reload the sheet and choose Song Selection → Sync now. Approve the permissions; at Google's "unverified" warning, choose Advanced → Go to…</li><li>Choose Song Selection → Turn on automatic sync and weekly backup.</li></ol>
+<div class="note">The script reaches Firebase as you, using your own Google sign-in. That works because you own the Firebase project, so there's no key file to keep safe.</div>
+</div></section>
+
+<section class="band" id="security"><div class="in">
+<h2>Security</h2>
+<ul>
+<li><b>Reading</b> is open to anyone with the link. That's by design, so members need no account. Don't put anything private in notes.</li>
+<li><b>Writing</b> needs the editor's verified Google account. Firebase checks this on its servers, so a copied app can't write.</li>
+<li><b>The Firebase web key</b> in <code>config.js</code> is a public identifier, not a password. Restrict it to your site anyway. Go to Google Cloud → APIs &amp; Services → Credentials → Browser key → Websites, and allow <code>https://nwosucc.github.io/*</code> and <code>https://song-selection-be34d.firebaseapp.com/*</code>.</li>
+<li><b>Script permissions</b> cover this one spreadsheet, your Firebase data, outside requests (to Firebase and Drive), running on a timer, and only the Drive files the script itself creates.</li>
+<li><b>The editor's email</b> appears in the public repository (in <code>config.js</code> and the rules).</li>
+</ul>
+</div></section>
+
+<section class="band" id="care"><div class="in">
+<h2>Looking after it</h2>
+<ul>
+<li><b>Backups:</b> look in Drive → "Song Selection backups". Use Song Selection → Back up to Drive now before any big clean-up.</li>
+<li><b>Restoring:</b> a backup file holds every document. To bring data back, give the file to Claude, or a developer, to write it back into Firestore.</li>
+<li><b>Sync health:</b> the "Sheet synced …" chip in the app turns grey after an hour without a sync. Tap it for the last message and any clashes.</li>
+<li><b>Costs:</b> GitHub Pages, Firebase's free Spark plan and Apps Script are all free at a choir's scale.</li>
+</ul>
+</div></section>
+
+<section class="band" id="trouble"><div class="in">
+<h2>Troubleshooting</h2>
+<table class="stack"><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"View only" after signing in</td><td>You're signed in with a different Google account. Tap the chip to sign out, then sign in with the editor account.</td></tr>
+<tr><td>Sign-in popup closes or fails</td><td>Check that the site is in Firebase → Authentication → Authorized domains. If the key is restricted, check that <code>firebaseapp.com</code> is allowed too.</td></tr>
+<tr><td>App shows old features</td><td>Reload twice, or close and reopen the installed app. The service worker updates in the background.</td></tr>
+<tr><td>Sheet chip grey, nothing syncing</td><td>Open Apps Script → Executions to see errors. Run Sync now from the sheet's menu. Turn automatic sync on again if the trigger is gone.</td></tr>
+<tr><td>"Stopped: this sync would delete …"</td><td>The safety stop. Check the sheet for accidentally deleted rows or tabs, fix them, then run Sync now.</td></tr>
+<tr><td>A value changed back after syncing</td><td>Both sides changed it, so the app's value won. The sheet's value is in <code>_history</code>.</td></tr>
+<tr><td>A duplicate setting appeared</td><td>A sheet row didn't match an existing setting, usually because of different sol-fa. Pick the right one from the dropdown, then hide the extra one.</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="next"><div class="in">
+<h2>What's next</h2>
+<h3>Festivities and other songs: a plan</h3>
+<p>Christmas, Easter and the feasts are already days on the calendar, with every Mass part. What's missing is a <b>song library for hymns</b>, like the one the Ordinaries have.</p>
+<ol>
+<li><b>A Songs library</b> (new collection and a "Songs" tab in the sheet): hymn number, title, tune name, sol-fa, key, audio, artist, language. It would also have <b>tags</b> for seasons and uses (Advent, Christmas, Lent, Easter, Marian, Eucharistic, Thanksgiving, Wedding, Funeral…).</li>
+<li><b>Hymn parts link to it.</b> Typing a title or number would pick from the library, as the Ordinaries do, so Audio, the Sung column and repeat warnings work for hymns too.</li>
+<li><b>Suggestions by season:</b> for an Advent Sunday, list Advent-tagged songs not sung recently.</li>
+<li><b>Other occasions:</b> add one-off days (weddings, funerals, concerts, carol services) as extra "events" next to the calendar, using the same parts or a free list.</li>
+<li><b>Bringing in what exists:</b> the songs already typed into Sundays would seed the library automatically, matched by hymn number and title.</li>
+</ol>
+<h3>The Sung column</h3>
+<p>Done: the status dot, the last date and the count, plus warnings when picking. Ideas still open:</p>
+<ul><li>a "rested longest" sort, to bring back good settings;</li><li>a per-season history ("last Advent we sang…");</li><li>the same treatment for hymns once the Songs library exists.</li></ul>
+</div></section>
+
+<section class="band" id="files"><div class="in">
+<h2>Files in the repository</h2>
+<table class="stack"><thead><tr><th>File</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>index.html</code></td><td>The whole app: calendar, views, forms, audio player, sharing</td></tr>
+<tr><td><code>config.js</code></td><td>Firebase web settings and the editor account</td></tr>
+<tr><td><code>backend.js</code></td><td>Connects to Firebase: data with offline cache, quick local writes, Google sign-in</td></tr>
+<tr><td><code>sw.js</code>, <code>manifest.webmanifest</code>, <code>icons/</code></td><td>Installable app and offline support</td></tr>
+<tr><td><code>firestore.rules</code></td><td>Who may read and write</td></tr>
+<tr><td><code>google-sheet/Code.gs</code>, <code>appsscript.json</code></td><td>The sheet sync, the weekly backup, and the menu</td></tr>
+<tr><td><code>README.md</code></td><td>Short setup notes</td></tr>
+</tbody></table>
+</div></section>
+
+<footer>Written December 2026 for the choir's Song Selection app.</footer>
+
+<script>
+{
+const s=document.getElementById('dia');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,sm=W<460;const f=sm?12:13.5;
+ const bx=(x,y,w,h,t,sub,fill)=>`<g><rect x="${x+3}" y="${y+4}" width="${w}" height="${h}" rx="12" fill="#00000030"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill}" stroke="#ffffff70"/><text x="${x+w/2}" y="${y+h/2-(sub?3:-5)}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="${f+1}" fill="#8f1d2c">${t}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+15}" text-anchor="middle" font-family="Inter,sans-serif" font-size="${f-1.5}" fill="#5a4a4f">${sub}</text>`:''}</g>`;
+ const ln=(x1,y1,x2,y2,lab,lx,ly)=>`<line class="flow" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffffcc" stroke-width="2.5"/>${lab?`<text x="${lx}" y="${ly}" text-anchor="middle" font-family="Inter,sans-serif" font-size="${f-2}" fill="#f6e6e9">${lab}</text>`:''}`;
+ const bw=Math.min(190,W*.4),bh=58,pad=16,cx=W/2;
+ const A={x:pad,y:pad},B={x:W-pad-bw,y:pad},C={x:cx-bw/2,y:H/2-bh/2},Dd={x:pad,y:H-pad-bh-(sm?14:0)},E={x:W-pad-bw,y:H-pad-bh-(sm?14:0)};
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ s.innerHTML=ln(A.x+bw/2,A.y+bh,C.x+bw*.3,C.y,'opens',A.x+bw/2+(sm?0:30),(A.y+bh+C.y)/2)+ln(B.x+bw/2,B.y+bh,C.x+bw*.7,C.y,'serves',B.x+bw/2-(sm?0:30),(B.y+bh+C.y)/2)
+  +ln(C.x+bw*.3,C.y+bh,Dd.x+bw/2,Dd.y,'reads and writes',(C.x+bw*.3+Dd.x+bw/2)/2+(sm?62:78),(C.y+bh+Dd.y)/2+4)+ln(Dd.x+bw,Dd.y+bh/2,E.x,E.y+bh/2,'sync every 15 min',sm?W/2:(Dd.x+bw+E.x)/2,sm?Dd.y+bh+16:Dd.y+bh/2-8)
+  +bx(A.x,A.y,bw,bh,'Phone or Mac','any browser','#ffffff')+bx(B.x,B.y,bw,bh,'GitHub Pages','hosts the app','#fbe9ec')+bx(C.x,C.y,bw,bh,'Song Selection','the app','#ffffff')
+  +bx(Dd.x,Dd.y,bw,bh,'Firebase','data + sign-in','#fdf1d8')+bx(E.x,E.y,bw,bh,'Google Sheet','sync, weekly Drive backup','#e5f2e7');};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>

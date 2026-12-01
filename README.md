@@ -29,8 +29,11 @@ Entrance, Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory, Consecration, Sanctu
 - **Part column:** common names work too ("Lord have mercy", "Lamb of God", "Creed", "Holy holy"…).
 - **Clashes:** when the app and the sheet changed the same thing since the last sync, the app wins and the sheet's value is saved in the `_history` tab.
 - **Safety stop:** a sync that would delete more than 30% of the settings or Sundays stops instead.
+- **Backup:** every Monday at 3 AM the script saves everything as JSON in Drive > "Song Selection backups" (latest 12 kept). Song Selection > Back up to Drive now does it at once.
+
+The full story of how this was built, with setup and troubleshooting, is in `guide.html` (https://nwosucc.github.io/song-selection/guide.html).
 
 ### Set up
 1. Open the Google Sheet (signed in as the Firebase project owner), then **Extensions > Apps Script**.
 2. Paste `Code.gs` into the editor. In **Project Settings**, tick "Show appsscript.json", then paste `appsscript.json`.
-3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync**.
+3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync and weekly backup**.
