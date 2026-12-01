@@ -19,11 +19,28 @@ const hasP=(s,p)=>p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!no
 const GREY = '#e6e6e6';
 
 /* ---------- menu ---------- */
-function onOpen(){SpreadsheetApp.getUi().createMenu('Song Selection').addItem('Sync now','syncNow').addSeparator().addItem('Turn on automatic sync (every 15 minutes)','installTrigger').addItem('Turn off automatic sync','removeTrigger').addToUi()}
+function onOpen(){SpreadsheetApp.getUi().createMenu('Song Selection').addItem('Sync now','syncNow').addItem('Back up to Drive now','backupNow').addSeparator().addItem('Turn on automatic sync and weekly backup','installTrigger').addItem('Turn off automatic sync and backup','removeTrigger').addToUi()}
 function syncNow(){const m=sync('menu');SpreadsheetApp.getActive().toast(m,'Song Selection',10)}
 function autoSync(){sync('auto')}
-function installTrigger(){removeTrigger();ScriptApp.newTrigger('autoSync').timeBased().everyMinutes(15).create();SpreadsheetApp.getActive().toast('Automatic sync is on: every 15 minutes.','Song Selection',6)}
-function removeTrigger(){ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='autoSync').forEach(t=>ScriptApp.deleteTrigger(t))}
+function installTrigger(){removeTrigger();ScriptApp.newTrigger('autoSync').timeBased().everyMinutes(15).create();ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(3).create();SpreadsheetApp.getActive().toast('Automatic sync is on (every 15 minutes), and a backup goes to your Drive every Monday.','Song Selection',8)}
+function removeTrigger(){ScriptApp.getProjectTriggers().filter(t=>['autoSync','weeklyBackup'].indexOf(t.getHandlerFunction())>=0).forEach(t=>ScriptApp.deleteTrigger(t))}
+
+/* ---------- weekly backup: everything in the app, as one JSON file in Drive > "Song Selection backups" (latest 12 kept) ---------- */
+function backupNow(){SpreadsheetApp.getActive().toast(backup(),'Song Selection',10)}
+function weeklyBackup(){backup()}
+function drive(method,url,body,ctype){const r=UrlFetchApp.fetch(url,{method:method,contentType:ctype||'application/json',payload:body==null?undefined:(typeof body==='string'?body:JSON.stringify(body)),headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true});
+  const c=r.getResponseCode();if(c===404&&method==='get')return null;if(c>=300)throw new Error('Drive '+c+': '+r.getContentText().slice(0,300));const t=r.getContentText();return t?JSON.parse(t):{}}
+function backup(){
+  const data={at:new Date().toISOString(),project:PROJECT};['ordinaries','selections','audio','meta'].forEach(c=>{const m=listDocs(c),o={};m.forEach((v,k)=>o[k]=v);data[c]=o});
+  const props=PropertiesService.getScriptProperties(),D3='https://www.googleapis.com/drive/v3/files';let fid=props.getProperty('backupFolder');
+  if(fid){const f=drive('get',D3+'/'+fid+'?fields=id,trashed');if(!f||f.trashed)fid=null}
+  if(!fid){fid=drive('post',D3,{name:'Song Selection backups',mimeType:'application/vnd.google-apps.folder'}).id;props.setProperty('backupFolder',fid)}
+  const name='song-selection-'+Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd-HHmm')+'.json',b='ssbackup'+Date.now();
+  const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name,parents:[fid],mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(data)+'\r\n--'+b+'--';
+  drive('post','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',body,'multipart/related; boundary='+b);
+  const list=drive('get',D3+'?q='+encodeURIComponent("'"+fid+"' in parents and trashed=false")+'&orderBy=createdTime%20desc&fields=files(id,name)&pageSize=100');
+  ((list&&list.files)||[]).slice(12).forEach(f=>drive('patch',D3+'/'+f.id,{trashed:true}));
+  return 'Backup saved to Drive: Song Selection backups / '+name}
 
 /* ---------- Firestore REST (uses your own Google sign-in; you own the Firebase project) ---------- */
 function req(method,path,body){
@@ -97,7 +114,7 @@ function litYear(Y){
  function pushOT(d,k){push(d,ORDN[k]+' Sunday in Ordinary Time','Ordinary Time')}
 }
 
-function allDays(){const out=[];[2025,2026,2027].forEach(Y=>litYear(Y).forEach(d=>out.push(d)));return out}
+function allDays(){const t=iso(new Date(Date.now()+36e5)),y=+t.slice(0,4),cur=t>=iso(sunOnOrAfter(D(y,11,27)))?y:y-1,out=[];for(let Y=2025;Y<=cur+1;Y++)litYear(Y).forEach(d=>out.push(d));return out}
 
 /* ---------- the sync ---------- */
 function sync(why){
