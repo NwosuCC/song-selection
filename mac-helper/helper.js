@@ -1,4 +1,4 @@
-// Mass Ordinaries – Mac helper.
+// Song Selection – Mac helper.
 // Runs the web app's own Excel-sync code in the background (no window), against your Firebase project.
 // It syncs at start, after the Mac wakes, every 3 hours, and when you tap "Sync Excel now" in the app.
 //   node helper.js            run in the background (launchd starts it at login)
@@ -79,5 +79,5 @@ async function appHtml() {
   let last = '';
   setInterval(() => { const t = w.document.getElementById('xlTxt')?.textContent || ''; if (t && t !== last) { last = t; log(t); if (once && /up to date|updated|error|stopped|paused/.test(t)) setTimeout(() => process.exit(/error|stopped/.test(t) ? 1 : 0), 1500); } }, 1000);
   if (!once) setTimeout(() => { log('daily restart to pick up app updates'); process.exit(0); }, 24 * 36e5); // launchd starts it again
-  log('Mass Ordinaries helper running. Workbook: ~/Documents/Choir/Songs/Index/library-ordinaries.xlsx');
+  log('Song Selection helper running. Workbook: ~/Documents/Choir/Songs/Index/library-ordinaries.xlsx');
 })().catch((e) => { console.error(e); process.exit(1); });

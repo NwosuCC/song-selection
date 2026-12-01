@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mass Ordinaries</title>
+<title>Song Selection</title>
 <meta name="theme-color" content="#8f1d2c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ordinaries">
+<meta name="apple-mobile-web-app-title" content="Songs">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -114,7 +114,7 @@ fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;di
 </head>
 <body>
 <header>
- <h1>Mass Ordinaries</h1>
+ <h1>Song Selection</h1>
  <div class="chips">
   <span class="chip" id="cloudChip"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Connecting…</span></span>
   <button class="chip" id="authChip" type="button">Sign in to edit</button>
@@ -387,7 +387,7 @@ async function initDesktop(){showXl=true;desk.app.dock.setIcon(icon()).catch(()=
  if(st==='granted')startXl();else{setMsg(st==='denied'?'Full access was declined: use Turn on Excel sync, then allow it.':'Tap Turn on Excel sync to connect the workbook.');render()}}
 async function startXl(){try{const r=await desk.permissions.request(['full-access','menu-bar']);if(r['full-access']!=='granted'){setMsg('Needs full access to read and write the workbook.',true);if(r['full-access']==='denied')desk.permissions.manage().catch(()=>{});return}}catch(e){setMsg('Could not ask for access: '+e.message,true);return}
  xlState.on=true;setMsg('starting…');
- desk.tray.set({title:'Ordinaries',toolTip:'Syncs library-ordinaries.xlsx with the cloud',menu:[{label:'Sync now',click:()=>sync('menu')},{label:'Show window',click:()=>desk.window.show()}]}).catch(()=>{});
+ desk.tray.set({title:'Songs',toolTip:'Syncs library-ordinaries.xlsx with the cloud',menu:[{label:'Sync now',click:()=>sync('menu')},{label:'Show window',click:()=>desk.window.show()}]}).catch(()=>{});
  let lastTick=Date.now();setInterval(()=>{const n=Date.now();if(n-lastTick>5*6e4)sync('wake');else if(n-lastOk>=3*36e5)sync('scheduled');lastTick=n},6e4);sync('start')}
 let lastOk=0,pending=false;function firstSync(){if(xlState.on&&pending&&fresh.o&&fresh.s){pending=false;setTimeout(()=>sync('start'),300)}}
 let busy=false,again=false;

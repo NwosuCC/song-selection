@@ -1,4 +1,4 @@
-# Mass Ordinaries
+# Song Selection
 
 A small web app for managing the Ordinaries of the Mass a choir knows and sings (Kyrie, Gloria, Credo, Sanctus, Agnus Dei), and picking what to sing each Sunday of the liturgical year.
 
@@ -20,4 +20,4 @@ A small web app for managing the Ordinaries of the Mass a choir knows and sings 
 1. Firebase console > Project settings > Service accounts > **Generate new private key**. Save the file as `service-account.json` inside `mac-helper/` on your Mac. Never commit or share it.
 2. Install Node.js LTS from https://nodejs.org if `node -v` doesn't work in Terminal.
 3. In Terminal: `cd mac-helper && ./install.sh`
-4. Check `~/.mass-ordinaries/helper.log`. If it says "Operation not permitted", allow `node` in System Settings > Privacy & Security > Full Disk Access.
+4. Check `~/.song-selection/helper.log`. If it says "Operation not permitted", allow `node` in System Settings > Privacy & Security > Full Disk Access.
