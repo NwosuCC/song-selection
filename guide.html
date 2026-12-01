@@ -77,7 +77,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <li><b>Going independent.</b>To work without a Claude subscription, the app moved to GitHub Pages with Firebase for data and Google sign-in. A small adapter let the same app code run unchanged. The data was imported in one tap.</li>
 <li><b>Google Sheet instead of Excel.</b>A Mac helper for Excel was built, then replaced by an Apps Script inside the choir's own Google Sheet. It needs nothing installed and runs even when the Mac is off.</li>
 <li><b>Every part of the Mass.</b>The sheet already logged whole Masses, so the app grew from 5 parts to 12, from the Entrance to the Recessional, with hymn numbers, tune names and the psalm cantor. The sync adopted the sheet's own layout, and its first three Sundays were brought in.</li>
-<li><b>Touch-ups.</b>The calendar now rolls forward each year. Repeat warnings appear when picking songs, a backup goes to Drive weekly, the Firebase key can be locked to the site, and the old artifact now points to the new app.</li>
+<li><b>Touch-ups.</b>The calendar now rolls forward each year. Repeat warnings appear when picking songs, a backup goes to Drive weekly, the Firebase key is locked to the site, and the old artifact now points to the new app.</li>
+<li><b>Going live, and fixes from use.</b>Setting up the backup needed the Drive API switched on. Reorder gained top and bottom moves, notices moved to the top of the screen, dropdowns show longer sol-fa, and the sync now reports in on every run. The code is versioned in its own repo on the Mac (<code>cys/song-selection</code>), kept separate from the <code>ai-projects</code> repo.</li>
 </ol>
 </div></section>
 
@@ -143,7 +144,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <h2>Using the app</h2>
 <div class="two">
 <div><h3>Everyone</h3><ul><li>Open the link; install it from the browser menu.</li><li>Pick the year, search a Sunday, a month ("Nov"), a date or a song ("Greensleeves").</li><li>Tap Share on a Sunday to send it to WhatsApp.</li><li>Tap an Audio button to hear a MIDI or recording.</li></ul></div>
-<div><h3>The editor</h3><ul><li>Tap "Sign in to edit" and use the editor's Google account.</li><li>Edit a Sunday: pick Ordinaries from dropdowns (each shows its sol-fa and when it was last sung), type hymns. A title or hymn number used before fills in the rest.</li><li>A warning shows if a song was also sung within 6 weeks.</li><li>Library tabs: Add, edit, reorder, hide, attach audio. The Sung column shows how recently each was sung.</li></ul></div>
+<div><h3>The editor</h3><ul><li>Tap "Sign in to edit" and use the editor's Google account.</li><li>Edit a Sunday: pick Ordinaries from dropdowns (each shows its sol-fa and when it was last sung), type hymns. A title or hymn number used before fills in the rest.</li><li>A warning shows if a song was also sung within 6 weeks.</li><li>Library tabs: Add, edit, hide, attach audio. Reorder moves a setting one place (↑ ↓) or to the top or bottom (⇈ ⇊). The Sung column shows how recently each was sung.</li><li>Notices (Saved, warnings, Undo) appear at the top of the screen.</li></ul></div>
 </div>
 </div></section>
 
@@ -161,7 +162,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <h3>2. GitHub Pages</h3>
 <ol><li>Put the repository's files on GitHub.</li><li>Under Settings → Pages, choose to deploy from the <code>main</code> branch, root folder. The site appears at <code>https://&lt;user&gt;.github.io/&lt;repo&gt;/</code> within a minute.</li><li>To publish a change, push to <code>main</code>. Raise the cache name in <code>sw.js</code> so installed copies update.</li></ol>
 <h3>3. The Google Sheet</h3>
-<ol><li>Open the sheet signed in as the Firebase project owner, then go to Extensions → Apps Script.</li><li>Paste <code>google-sheet/Code.gs</code>. In Project Settings, tick "Show appsscript.json" and paste <code>google-sheet/appsscript.json</code>. Save.</li><li>Reload the sheet and choose Song Selection → Sync now. Approve the permissions; at Google's "unverified" warning, choose Advanced → Go to…</li><li>Choose Song Selection → Turn on automatic sync and weekly backup.</li></ol>
+<ol><li>Open the sheet signed in as the Firebase project owner, then go to Extensions → Apps Script.</li><li>Paste <code>google-sheet/Code.gs</code>. In Project Settings, tick "Show appsscript.json" and paste <code>google-sheet/appsscript.json</code>. Save.</li><li>In the Apps Script editor's left sidebar, click <b>+</b> next to Services, pick <b>Drive API</b> and click Add. The backup needs this, and Google keeps it off by default. Without it you get "Drive 403: Google Drive API has not been used in project …".</li><li>Reload the sheet and choose Song Selection → Sync now. Approve the permissions; at Google's "unverified" warning, choose Advanced → Go to…</li><li>Choose Song Selection → Back up to Drive now once, and approve the Drive permission. The "Song Selection backups" folder then appears at the top of My Drive. You can move or rename it; the script follows it. If you delete it, the next backup makes a new one.</li><li>Choose Song Selection → Turn on automatic sync and weekly backup. This sets the 15-minute sync and the Monday 3 AM backup.</li></ol>
+<div class="note">Use the sheet's Song Selection menu rather than the editor's Run button. Run calls whichever function is picked in the dropdown beside it, which is often an internal helper. If you do use Run, pick <code>syncNow</code> or <code>backupNow</code> first.</div>
 <div class="note">The script reaches Firebase as you, using your own Google sign-in. That works because you own the Firebase project, so there's no key file to keep safe.</div>
 </div></section>
 
@@ -170,7 +172,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <ul>
 <li><b>Reading</b> is open to anyone with the link. That's by design, so members need no account. Don't put anything private in notes.</li>
 <li><b>Writing</b> needs the editor's verified Google account. Firebase checks this on its servers, so a copied app can't write.</li>
-<li><b>The Firebase web key</b> in <code>config.js</code> is a public identifier, not a password. Restrict it to your site anyway. Go to Google Cloud → APIs &amp; Services → Credentials → Browser key → Websites, and allow <code>https://nwosucc.github.io/*</code> and <code>https://song-selection-be34d.firebaseapp.com/*</code>.</li>
+<li><b>The Firebase web key</b> in <code>config.js</code> is a public identifier, not a password, and it is now locked to the site (done 1 Dec 2026). The steps: open Google Cloud → APIs &amp; Services → Credentials → "Browser key (auto created by Firebase)". Set Application restrictions to <b>Websites</b>, allow <code>https://nwosucc.github.io/*</code> and <code>https://song-selection-be34d.firebaseapp.com/*</code> (the second is for Google sign-in), and Save.</li>
+<li><b>Checking the lock:</b> a sign-in request sent from another site gets "Requests from referer … are blocked". Reading the public lists doesn't go through the key, so a read test always passes and proves nothing.</li>
 <li><b>Script permissions</b> cover this one spreadsheet, your Firebase data, outside requests (to Firebase and Drive), running on a timer, and only the Drive files the script itself creates.</li>
 <li><b>The editor's email</b> appears in the public repository (in <code>config.js</code> and the rules).</li>
 </ul>
@@ -181,7 +184,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <ul>
 <li><b>Backups:</b> look in Drive → "Song Selection backups". Use Song Selection → Back up to Drive now before any big clean-up.</li>
 <li><b>Restoring:</b> a backup file holds every document. To bring data back, give the file to Claude, or a developer, to write it back into Firestore.</li>
-<li><b>Sync health:</b> the "Sheet synced …" chip in the app turns grey after an hour without a sync. Tap it for the last message and any clashes.</li>
+<li><b>Sync health:</b> every sync, even one with no changes, updates the "Sheet synced …" chip in the app. It turns grey after an hour without a sync. Tap it for the last message and any clashes, and an Open the Google Sheet button for the editor.</li>
+<li><b>Which sheet syncs:</b> only the sheet that holds the script syncs. A copy you make with File → Make a copy brings the script along, but it has no timer until you turn automatic sync on in it. Keep the timer on in only one sheet.</li>
 <li><b>Costs:</b> GitHub Pages, Firebase's free Spark plan and Apps Script are all free at a choir's scale.</li>
 </ul>
 </div></section>
@@ -195,6 +199,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <tr><td>Sheet chip grey, nothing syncing</td><td>Open Apps Script → Executions to see errors. Run Sync now from the sheet's menu. Turn automatic sync on again if the trigger is gone.</td></tr>
 <tr><td>"Stopped: this sync would delete …"</td><td>The safety stop. Check the sheet for accidentally deleted rows or tabs, fix them, then run Sync now.</td></tr>
 <tr><td>A value changed back after syncing</td><td>Both sides changed it, so the app's value won. The sheet's value is in <code>_history</code>.</td></tr>
+<tr><td>"Drive 403 … Drive API has not been used"</td><td>In Apps Script, go to Services → + → Drive API → Add. Wait a minute, then try again.</td></tr>
+<tr><td>"Cannot read properties of undefined" after clicking Run</td><td>Run started an internal helper. Use the sheet's Song Selection menu instead.</td></tr>
 <tr><td>A duplicate setting appeared</td><td>A sheet row didn't match an existing setting, usually because of different sol-fa. Pick the right one from the dropdown, then hide the extra one.</td></tr>
 </tbody></table>
 </div></section>
