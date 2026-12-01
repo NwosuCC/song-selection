@@ -15,7 +15,7 @@ const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidd
 const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID'];
 // Other names people write in the Part column
 const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song'],consecration:['consecration'],sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note']};
-const hasP=(s,p)=>p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!norm(s[p.f]);
+const hasP=(s,p)=>!s||!p?false:p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!norm(s[p.f]);
 const GREY = '#e6e6e6';
 
 /* ---------- menu ---------- */
@@ -171,7 +171,7 @@ function sync(why){
     logHistory(clash);
     const n=dbOps.length+sOps.length+ordOps.length;
     const msg=(n?n+' change'+(n>1?'s':'')+' from the sheet sent to the app; ':'')+(needX?'sheet updated':'up to date')+(clash.length?'; '+clash.length+' clash'+(clash.length>1?'es':'')+': kept the app’s value (see _history)':'');
-    if(needX||n||clash.length||why!=='auto')setMeta(needX?'sheet updated':'up to date',clash);
+    setMeta(needX?'sheet updated':'up to date',clash);
     return msg;
   }finally{lock.releaseLock()}
 }
