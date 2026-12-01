@@ -8,5 +8,5 @@ window.MO_CONFIG = {
     messagingSenderId: "320323719311",
     appId: "1:320323719311:web:9ff3193981f8bbe76e60fa"
   },
-  editor: "PASTE-YOUR-GOOGLE-EMAIL"
+  editor: "cyno.ncn@gmail.com"
 };

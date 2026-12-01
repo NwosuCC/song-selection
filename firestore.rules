@@ -1,11 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only this Google account may change anything. Replace the address before publishing.
+    // Only this Google account may change anything.
     function isEditor() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() == 'PASTE-YOUR-GOOGLE-EMAIL';
+        && request.auth.token.email.lower() == 'cyno.ncn@gmail.com';
     }
     // Anyone with the link can read the lists, selections and audio.
     match /{col}/{id} {
