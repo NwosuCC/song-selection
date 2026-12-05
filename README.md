@@ -17,7 +17,8 @@ A small web app for planning the songs a choir sings at Mass through the liturgi
 | `google-sheet/` | Apps Script for the Google Sheet sync |
 
 ## What a Sunday holds
-Entrance, Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory, Consecration, Sanctus, Agnus Dei, Communion, Recessional, and notes.
+Entrance (two songs), Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory plus a second line that is either Offertory 2 or Consecration (a switch on the line), Sanctus, Agnus Dei, Communion (two songs), Recessional, and notes.
+- **Fill-in links:** a link ending in `#fill=…` opens the app with songs ready for a Sunday. Review them and tap Save (signed in). Only the parts in the link change.
 - The five Ordinaries are picked from the settings library (one tab each, in the app and in the sheet).
 - The other parts are free text: hymn number, title, tune name, sol-fa, artist or cantor.
 - Every part also has the key used and a Skipped tick.
@@ -26,7 +27,7 @@ Entrance, Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory, Consecration, Sanctu
 - **Selections tab:** one block per Sunday, one row per part: Year, Date, Season, Sunday, Part, Hymn, Title, Key, Tune, Sol-fa, Skipped, Artist, and a hidden ID that links an Ordinary to its setting. Year, Date, Season and Sunday sit on the block's first row. Columns you add yourself are kept.
 - **Ordinary rows:** choose the Title from the dropdown, or type a title or sol-fa. The sync finds the matching setting, or adds a new one to the library. Change a setting itself in its own tab.
 - **Upcoming Sundays:** the next three come with empty rows ready to fill in.
-- **Part column:** common names work too ("Lord have mercy", "Lamb of God", "Creed", "Holy holy"…).
+- **Part column:** "Entrance 2", "Communion 2" and "Offertory 2" (or "2nd Offertory") name the second lines; "Consecration" uses the same line as Offertory 2. Common names work too ("Lord have mercy", "Lamb of God", "Creed", "Holy holy"…).
 - **Clashes:** when the app and the sheet changed the same thing since the last sync, the app wins and the sheet's value is saved in the `_history` tab.
 - **Safety stop:** a sync that would delete more than 30% of the settings or Sundays stops instead.
 - **Backup:** every Monday at 3 AM the script saves everything as JSON in Drive > "Song Selection backups" (latest 12 kept). Song Selection > Back up to Drive now does it at once.

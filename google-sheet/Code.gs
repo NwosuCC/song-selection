@@ -7,14 +7,17 @@ const PROJECT = 'song-selection-be34d';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 // Every part of the Mass, in order. Parts with h:1 are free text (hymn no., title, tune, sol-fa, artist);
 // the others are chosen from the settings library kept in their own tabs.
-const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1},{k:'Consecration',f:'consecration',label:'Consecration',h:1},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
+const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Entrance 2',f:'entrance2',label:'Entrance 2',h:1},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1},{k:'Consecration',f:'consecration',label:'Consecration',h:1},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1},{k:'Communion 2',f:'communion2',label:'Communion 2',h:1},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
 const OP = PARTS.filter(p=>!p.h);
 const OF = ['part','title','key','tunes','audio','group','artist','language','hidden'];
-const SELF = ['notes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s']:[p.f,p.f+'_k',p.f+'_s']),[])];
+const SELF = ['notes','consecration_r',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s']:[p.f,p.f+'_k',p.f+'_s']),[])];
 const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidden','ID'];
 const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID'];
+// The line after Offertory is either a 2nd Offertory song or a Consecration song: consecration_r is 'Offertory' or ''.
+const OFF2 = ['offertory 2','offertory ii','2nd offertory','second offertory','offertory hymn 2','offertory song 2'];
+const PL = (p,s)=>p.f==='consecration'&&(s||{}).consecration_r==='Offertory'?'Offertory 2':p.label;
 // Other names people write in the Part column
-const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song'],consecration:['consecration'],sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note']};
+const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn','entrance 1','entrance hymn 1'],entrance2:['entrance 2','entrance ii','2nd entrance','second entrance','entrance hymn 2','entrance song 2'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song','offertory 1','offertory hymn 1'],consecration:['consecration','consecration hymn','consecration song'].concat(OFF2),sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn','communion 1','communion hymn 1'],communion2:['communion 2','communion ii','2nd communion','second communion','communion hymn 2','thanksgiving after communion'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note']};
 const hasP=(s,p)=>!s||!p?false:p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!norm(s[p.f]);
 const GREY = '#e6e6e6';
 
@@ -230,7 +233,7 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
     let title=t('Title'),sol=t('Sol-fa');if(/^\|/.test(title)){if(!sol)sol=title;title='';fix=true}
     title=title.replace(/^\((.*)\)$/,'$1').trim();
     s[p.f+'_s']=isTrue(g('Skipped'))?'Yes':'';
-    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');if(pl!==p.label)fix=true;return}
+    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');if(p.f==='consecration')s.consecration_r=OFF2.indexOf(pl.toLowerCase().replace(/[.:]+$/,''))>=0?'Offertory':'';if(pl!==PL(p,s))fix=true;return}
     // a setting from the library
     const key=t('Key'),artist=t('Artist'),id0=t('ID'),inP=[...fin.entries()].filter(([,o])=>o.part===p.k);
     let id=null;const o0=id0&&fin.get(id0);
@@ -255,7 +258,7 @@ function writeSel(T,finS,fin,L0){
   const out=[],kind=[];
   [...keys].sort().forEach(kk=>{const tmpl=/\|t$/.test(kk),k=kk.replace(/\|t$/,''),d=byKey.get(k)||{date:k.slice(0,10),name:'',season:'',cyc:''},s=finS.get(k)||{},rows=[];
     const mk=(part,f)=>{const r=new Array(W).fill('');r[H['Part']]=part;const x=T.xCells[k+'|'+f]||{};for(const i in x)r[i]=x[i];return r};
-    (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(p.label,p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
+    (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(PL(p,s),p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
       if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a'])}
       else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Artist',o?(o.artist||o.group):'');set('ID',o?id:'')}
       rows.push([r,'p',p])});
