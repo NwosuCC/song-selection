@@ -17,7 +17,7 @@ A small web app for planning the songs a choir sings at Mass through the liturgi
 | `google-sheet/` | Apps Script for the Google Sheet sync |
 
 ## What a Sunday holds
-Entrance (two songs), Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory plus a second line that is either Offertory 2 or Consecration (a switch on the line), Sanctus, Agnus Dei, Communion (two songs), Recessional, and notes.
+Entrance (two songs), Kyrie, Gloria, Psalm, Alleluia, Credo, Offertory (two songs; the second may be a Consecration song), Sanctus, Agnus Dei, Communion (two songs), Recessional, and notes.
 - **Fill-in links:** a link ending in `#fill=…` opens the app with songs ready for a Sunday. Review them and tap Save (signed in). Only the parts in the link change.
 - The five Ordinaries are picked from the settings library (one tab each, in the app and in the sheet).
 - The other parts are free text: hymn number, title, tune name, sol-fa, artist or cantor.
