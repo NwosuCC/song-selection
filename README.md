@@ -38,3 +38,6 @@ The full story of how this was built, with setup and troubleshooting, is in `gui
 1. Open the Google Sheet (signed in as the Firebase project owner), then **Extensions > Apps Script**.
 2. Paste `Code.gs` into the editor. In **Project Settings**, tick "Show appsscript.json", then paste `appsscript.json`.
 3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync and weekly backup**.
+
+## Typing sol-fa
+In any sol-fa box, a space after a note adds " : ". One backspace turns it into " | " (bar line), a second removes it. It works the same on phone keyboards.

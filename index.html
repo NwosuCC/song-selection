@@ -230,7 +230,7 @@ function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{par
  $('panel').innerHTML=`<h3>${id?'Edit setting':'New '+(OP.find(p=>p.k===o.part)?.label||'')+' setting'}</h3><form class="form" id="f">
  <label>Title<input id="f-title" required value="${esc(o.title)}" autocomplete="off"></label>
  <div class="row2"><label>Key<input id="f-key" value="${esc(o.key)}" placeholder="e.g. D, or Doh is G" autocomplete="off"></label><label>Part<select id="f-part">${OP.map(p=>`<option value="${p.k}"${p.k===o.part?' selected':''}>${p.label}</option>`).join('')}</select></label></div>
- <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁).</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
+ <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁). Space adds “ : ”; one backspace turns it into “ | ”, a second removes it.</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
  <fieldset class="aud"><legend>Audio <span class="hint">a MIDI file or short recording (up to 600 KB), or a link</span></legend>
   <div class="audcur" id="audCur"></div>
   <input type="file" id="f-file" accept=".mid,.midi,audio/midi,audio/*" aria-label="Attach a MIDI or audio file">
@@ -244,7 +244,7 @@ function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{par
  $('back').classList.add('open');setTimeout(()=>$('f-title').focus(),50);
  $('cancel').onclick=close;
  const chk=()=>{const ok=norm($('f-title').value)&&norm($('f-tunes').value);$('saveBtn').disabled=!ok;$('needs').textContent=ok?'':'Fill in the Title and Tunes to save.';$('f-prev').textContent=sfa($('f-tunes').value)!==$('f-tunes').value?'Shows as: '+sfa($('f-tunes').value):''};
- $('f').addEventListener('input',chk);chk();
+ $('f').addEventListener('input',chk);$('f').addEventListener('sfa-aid',chk);chk();
  $('resetBtn').onclick=()=>{for(const f of['title','key','tunes','group','artist','language','link'])$('f-'+f).value='';$('f-file').value='';aud='';showAud();chk();$('f-title').focus()};
  let aud=o.audio||'';const showAud=()=>{const f=aud.startsWith('file:');$('audCur').innerHTML=f?`<span>Attached: <b>${esc(aud.slice(5))}</b></span>${id?playBtn(id,{...o,audio:aud}):''}<button class="btn ghost sm" type="button" id="audRm">Remove</button>`:'<span class="hint">No file attached.</span>';$('audRm')?.addEventListener('click',()=>{aud='';$('f-file').value='';showAud()})};showAud();
  $('f-file').onchange=()=>{const fl=$('f-file').files[0];if(!fl)return;if(fl.size>600*1024){toast('That file is '+Math.round(fl.size/1024)+' KB. Keep it under 600 KB: a MIDI file, or a short low-bitrate MP3.');$('f-file').value='';return}$('f-link').value=''};
@@ -394,6 +394,22 @@ async function boot(){renderTabs();render();for(let i=0;i<100&&!window.claude;i+
  }
  xlChip();
 }
+/* ---------- sol-fa typing aid: space adds " : ", one backspace turns it into " | ", a second removes it ---------- */
+// Works from the value before and after each edit, so phone keyboards that don't report keys behave the same.
+const SOLF='#f-tunes, input.sol[data-f$="_t"]';
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(SOLF)){t._sv=t.value;t._sa=null}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(SOLF)||e.isComposing)return;
+ const pv=t._sv??'',nv=t.value,c=t.selectionStart,a=t._sa,put=(v,pos,auto)=>{t.value=v;t.setSelectionRange(pos,pos);t._sv=v;t._sa=auto;t.dispatchEvent(new Event('sfa-aid',{bubbles:true}))};
+ t._sa=null;t._sv=nv;
+ if(c==null||t.selectionEnd!==c)return;
+ // a second space right after the added separator is dropped
+ if(a&&nv.length===pv.length+1&&c===a.en+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv)return put(pv,a.en,a);
+ // a space typed after a note
+ if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=2&&!/[\s:|]/.test(nv[c-2]))return put(nv.slice(0,c-1)+' : '+nv.slice(c),c+2,{st:c-1,en:c+2,k:':'});
+ // backspace right after a separator this aid added
+ if(a&&nv.length===pv.length-1&&c===a.en-1&&pv.slice(0,c)+pv.slice(c+1)===nv){
+  if(a.k===':')return put(pv.slice(0,a.st)+' | '+pv.slice(a.en),a.en,{st:a.st,en:a.en,k:'|'});
+  return put(pv.slice(0,a.st)+pv.slice(a.en),a.st,null)}});
 /* ---------- fill-in link: opens with songs ready to review and save ---------- */
 let fillOpen=false;
 function readFill(){const m=location.hash.match(/^#fill=([A-Za-z0-9_\-]+)/);if(!m)return null;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const j=JSON.parse(decodeURIComponent(escape(b)));return(Array.isArray(j)?j:[j]).filter(x=>x&&x.k&&x.s)}catch(e){return null}}
