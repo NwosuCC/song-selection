@@ -331,7 +331,7 @@ function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL
 function ed0(){if(!selEdit.size)return'';const ts=[...new Set(Object.values(hymnMemo()).map(x=>x.t))].sort();return`<datalist id="hlist">${ts.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`}
 function renderSel(){const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
  const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
- const short=t=>{t=sfa(norm(t).replace(/^\|\s*/,''));return t.length>49?t.slice(0,48)+'…':t};
+ const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
 const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDay(l).dm+(l.slice(0,4)!==k.slice(0,4)?' '+l.slice(2,4):''):''};
  const opts=(p,val,dk)=>{const rows=byPart(p.k,ORD,true).filter(([id,o])=>o.hidden!=='Yes'||id===val);let h='<option value="">—</option>'+rows.map(([id,o])=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(L.get(id).l+(o.tunes?'  ·  '+short(o.tunes):'')+(dk?lastTxt(dk,id):''))}</option>`).join('');
   if(val&&!ORD.has(val))h+=`<option value="${esc(val)}" selected>${val.startsWith('?')?esc(val.slice(1)):'(deleted setting)'}</option>`;return h+'<option value="+new">+ New setting…</option>'};
