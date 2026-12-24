@@ -40,4 +40,4 @@ The full story of how this was built, with setup and troubleshooting, is in `gui
 3. Reload the sheet and choose **Song Selection > Sync now**. Approve the access request, then choose **Turn on automatic sync and weekly backup**.
 
 ## Typing sol-fa
-In any sol-fa box, a space after a note adds " : ". One backspace turns it into " | " (bar line), a second removes it. It works the same on phone keyboards.
+In any sol-fa box, a space after a note adds " : ". One backspace turns it into " | " (bar line), a second leaves just the space after the note. It works the same on phone keyboards.
