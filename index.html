@@ -230,7 +230,7 @@ function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{par
  $('panel').innerHTML=`<h3>${id?'Edit setting':'New '+(OP.find(p=>p.k===o.part)?.label||'')+' setting'}</h3><form class="form" id="f">
  <label>Title<input id="f-title" required value="${esc(o.title)}" autocomplete="off"></label>
  <div class="row2"><label>Key<input id="f-key" value="${esc(o.key)}" placeholder="e.g. D, or Doh is G" autocomplete="off"></label><label>Part<select id="f-part">${OP.map(p=>`<option value="${p.k}"${p.k===o.part?' selected':''}>${p.label}</option>`).join('')}</select></label></div>
- <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁). Space adds “ : ”; one backspace turns it into “ | ”, a second leaves just the space.</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
+ <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁). Space adds “ : ” (after a note or a “|”); one backspace turns it into “ | ”, a second leaves just the space.</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
  <fieldset class="aud"><legend>Audio <span class="hint">a MIDI file or short recording (up to 600 KB), or a link</span></legend>
   <div class="audcur" id="audCur"></div>
   <input type="file" id="f-file" accept=".mid,.midi,audio/midi,audio/*" aria-label="Attach a MIDI or audio file">
@@ -405,11 +405,12 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
  // a second space right after the added separator is dropped
  if(a&&nv.length===pv.length+1&&c===a.en+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv)return put(pv,a.en,a);
  // a space typed after a note and its single space (left by a double backspace) makes the separator too
- if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=3&&nv[c-2]===' '&&!/[\s:|]/.test(nv[c-3]))return put(nv.slice(0,c-2)+' : '+nv.slice(c),c+1,{st:c-2,en:c+1,k:':'});
- // a space typed after a note
- if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=2&&!/[\s:|]/.test(nv[c-2]))return put(nv.slice(0,c-1)+' : '+nv.slice(c),c+2,{st:c-1,en:c+2,k:':'});
+ if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=3&&nv[c-2]===' '&&!/[\s:]/.test(nv[c-3]))return put(nv.slice(0,c-2)+' : '+nv.slice(c),c+1,{st:c-2,en:c+1,k:':'});
+ // a space typed after a note or a bar line (so a line can start "| : s")
+ if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=2&&!/[\s:]/.test(nv[c-2]))return put(nv.slice(0,c-1)+' : '+nv.slice(c),c+2,{st:c-1,en:c+2,k:':'});
  // backspace right after a separator this aid added
  if(a&&nv.length===pv.length-1&&c===a.en-1&&pv.slice(0,c)+pv.slice(c+1)===nv){
+  if(a.k===':'&&pv[a.st-1]==='|')return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null);
   if(a.k===':')return put(pv.slice(0,a.st)+' | '+pv.slice(a.en),a.en,{st:a.st,en:a.en,k:'|'});
   return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null)}});
 /* ---------- fill-in link: opens with songs ready to review and save ---------- */
