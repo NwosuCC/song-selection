@@ -10,9 +10,10 @@ const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/datab
 const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Entrance 2',f:'entrance2',label:'Entrance 2',h:1},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1},{k:'Consecration',f:'consecration',label:'Offertory 2',h:1},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1},{k:'Communion 2',f:'communion2',label:'Communion 2',h:1},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
 const OP = PARTS.filter(p=>!p.h);
 const OF = ['part','title','key','tunes','audio','group','artist','language','hidden'];
-const SELF = ['notes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s']:[p.f,p.f+'_k',p.f+'_s']),[])];
+const SELF = ['notes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s']),[])];
 const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidden','ID'];
-const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID'];
+// Song ID links a hymn row to its song in the compendium (set by the app; 'none' = not in the books)
+const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID','Song ID'];
 // Entrance, Offertory and Communion have two song lines. The second Offertory line (field 'consecration') may be a Consecration song; both names are read.
 const OFF2 = ['offertory 2','offertory ii','2nd offertory','second offertory','offertory hymn 2','offertory song 2'];
 const PL = p=>p.label;
@@ -233,7 +234,7 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
     let title=t('Title'),sol=t('Sol-fa');if(/^\|/.test(title)){if(!sol)sol=title;title='';fix=true}
     title=title.replace(/^\((.*)\)$/,'$1').trim();
     s[p.f+'_s']=isTrue(g('Skipped'))?'Yes':'';
-    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');if(pl!==PL(p,s))fix=true;return}
+    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');s[p.f+'_i']=t('Song ID');if(pl!==PL(p,s))fix=true;return}
     // a setting from the library
     const key=t('Key'),artist=t('Artist'),id0=t('ID'),inP=[...fin.entries()].filter(([,o])=>o.part===p.k);
     let id=null;const o0=id0&&fin.get(id0);
@@ -259,7 +260,7 @@ function writeSel(T,finS,fin,L0){
   [...keys].sort().forEach(kk=>{const tmpl=/\|t$/.test(kk),k=kk.replace(/\|t$/,''),d=byKey.get(k)||{date:k.slice(0,10),name:'',season:'',cyc:''},s=finS.get(k)||{},rows=[];
     const mk=(part,f)=>{const r=new Array(W).fill('');r[H['Part']]=part;const x=T.xCells[k+'|'+f]||{};for(const i in x)r[i]=x[i];return r};
     (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(PL(p,s),p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
-      if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a'])}
+      if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a']);set('Song ID',s[p.f+'_i'])}
       else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Artist',o?(o.artist||o.group):'');set('ID',o?id:'')}
       rows.push([r,'p',p])});
     if(s.notes)rows.push([(()=>{const r=mk('Notes','notes');r[H['Title']]=s.notes;return r})(),'n']);
@@ -271,12 +272,12 @@ function writeSel(T,finS,fin,L0){
   const last=Math.max(sh.getLastRow(),out.length+1);
   if(last>1){const all=sh.getRange(2,1,last-1,W);all.clearContent();all.clearDataValidations();all.setFontWeight('normal')}
   if(!out.length)return;
-  const txt=['Part','Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Sunday'].filter(h=>H[h]!=null);
+  const txt=['Part','Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Song ID','Sunday'].filter(h=>H[h]!=null);
   txt.forEach(h=>sh.getRange(2,H[h]+1,out.length,1).setNumberFormat('@'));sh.getRange(2,H['Date']+1,out.length,1).setNumberFormat('ddd d mmm yyyy');
   const cb=[];kind.forEach((k,i)=>{if(k[1]==='p')cb.push(colA(H['Skipped']+1)+(i+2))});if(cb.length)sh.getRangeList(cb).insertCheckboxes();
   sh.getRange(2,1,out.length,W).setValues(out);
   const firsts=[];kind.forEach((k,i)=>{if(k[0]==='f')firsts.push('A'+(i+2)+':'+colA(H['Part']+1)+(i+2))});if(firsts.length)sh.getRangeList(firsts).setFontWeight('bold');
   const lists={};OP.forEach(p=>{const l=[...L0.entries()].filter(([id,x])=>x.p===p.k&&(fin.get(id)||{}).hidden!=='Yes').map(([,x])=>x.l).sort();if(l.length)lists[p.k]=SpreadsheetApp.newDataValidation().requireValueInList(l.slice(0,500),true).setAllowInvalid(true).build()});
   kind.forEach((k,i)=>{if(k[1]==='p'&&!k[2].h&&lists[k[2].k])sh.getRange(i+2,H['Title']+1).setDataValidation(lists[k[2].k])});
-  sh.getRange(1,1,1,W).setFontWeight('bold');sh.setFrozenRows(1);sh.hideColumns(H['ID']+1);
+  sh.getRange(1,1,1,W).setFontWeight('bold');sh.setFrozenRows(1);sh.hideColumns(H['ID']+1);sh.hideColumns(H['Song ID']+1);
 }

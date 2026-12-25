@@ -41,3 +41,13 @@ The full story of how this was built, with setup and troubleshooting, is in `gui
 
 ## Typing sol-fa
 In any sol-fa box, a space after a note or a "|" adds " : ". One backspace turns it into " | " (bar line), a second leaves just the space after the note. It works the same on phone keyboards.
+
+## Songs from the books
+`songs.json` is the app's copy of the song compendium (titles, Hymnal 1 and 2 numbers, CHB, tunes, parts, seasons, and possible duplicates the compendium hasn't decided). It is made from `~/Documents/Choir/Songs/Index/compendium/compendium.json`:
+
+    python3 tools/songs_json.py ~/Documents/Choir/Songs/Index/compendium/compendium.json songs.json
+
+then committed. Facts about a song stay in the books; the app only reads this list.
+- **Suggestions:** typing in a hymn's Title or Hymn no. box lists matching songs (by words, or numbers such as `822`, `H2 190`, `CHB 435`), plus songs entered before that aren't in the books. Picking one fills the line; what the choir used before (tune, sol-fa, key, artist) wins over the book. Filled boxes are outlined in yellow until you look at them.
+- **Song ID:** each hymn line keeps the compendium song it is (`_i`; `none` = not in the books). The sheet holds it in a hidden Song ID column.
+- **To check:** the ⚠ chip lists Sunday songs whose number and title disagree, that fit several songs, or that aren't in the books, and pairs the books may hold twice. Resolve them there, or tap Later / Noted (kept in `meta/checks`). Same-song decisions are made in `song-catalogue.xlsx`; rebuild the compendium and remake `songs.json` afterwards.

@@ -104,7 +104,8 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-w
 .log{font:12.5px/1.4 ui-monospace,monospace;color:var(--mute);max-height:9em;overflow:auto;white-space:pre-wrap}
 .play{font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border:1px solid var(--red);border-radius:18px;background:transparent;color:var(--red);cursor:pointer;white-space:nowrap}.play.on{background:var(--red);color:#fff}.play .pi::before{content:'▶ '}.play.on .pi::before{content:'■ '}
 .vg{display:grid;grid-template-columns:max-content fit-content(24em) fit-content(34em) max-content max-content minmax(0,1fr);gap:4px 14px;align-items:center}.vr{display:contents}.vr .c{grid-column:1;color:var(--mute);font-size:13px;font-weight:600}.vr .w{grid-column:2/-1;color:var(--mute);font-style:normal}.vr.off{opacity:.6}.vr .tt{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.vr .tn{color:var(--mute);font-size:13px}.vr.sk .tt,.vr.sk .tn{text-decoration:line-through;color:var(--mute)}.k.none{opacity:.55;border-style:dashed}.k.used{border-color:var(--red);color:var(--red)}.skp{font-style:normal;font-size:12.5px;color:var(--warn);font-weight:600}
-.fg{display:grid;grid-template-columns:max-content minmax(0,1fr) 5.5em max-content;gap:8px 10px;align-items:center}.fg .c{font-size:13px;color:var(--mute);font-weight:600}.fg input.auto{border-color:#e0b400;background:#fff6cc;box-shadow:0 0 0 2px #ffe98a}.c.np{display:flex;gap:4px;align-items:baseline}.c.np .pn{min-width:5.9em}.c.np .ln{font-weight:700;min-width:.8em}.fg select,.fg input{min-height:40px;font-size:15px;padding:6px 8px;width:100%}.fg .nt{grid-column:2/-1}.fg .rw{grid-column:2/-1;font-size:12.5px;color:var(--warn);margin-top:-4px}.fg .hx{grid-column:2/-1;display:grid;grid-template-columns:6em minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px;margin:-4px 0 6px}.fg .hx input{min-height:34px;font-size:14px}.hn{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:5px;padding:0 5px;color:var(--mute)}.vr .by{color:var(--mute)}.tun{font-family:inherit;color:var(--mute)}.skl{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.skl input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.fg{display:grid;grid-template-columns:max-content minmax(0,1fr) 5.5em max-content;gap:8px 10px;align-items:center}.fg .c{font-size:13px;color:var(--mute);font-weight:600}.fg input.auto{border-color:#e0b400;background:#fff6cc;box-shadow:0 0 0 2px #ffe98a}#sugg{position:fixed;z-index:60;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px #0004;max-height:46vh;overflow:auto;display:none}#sugg.open{display:block}.sgi{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--rule);line-height:1.3}.sgi:last-child{border-bottom:0}.sgi.on,.sgi:hover{background:var(--soft)}.sgi small{display:block;color:var(--mute);font-size:12.5px}.sgi .dw{color:var(--warn)}.sgh{padding:6px 10px;font-size:12px;color:var(--mute);background:var(--head)}button.cw{border:0;background:none;color:var(--warn);cursor:pointer;font-size:15px;padding:0 2px}.ckl{display:grid;gap:12px;margin-top:10px}.cki{border:1px solid var(--rule);border-radius:10px;padding:10px 12px}.cki p{margin:0 0 8px}.cki .ckw{font-size:12.5px;color:var(--mute);margin-bottom:4px}.cki .actions{display:flex;flex-wrap:wrap;gap:6px}.cki .btn{min-height:34px;font-size:13.5px}
+.c.np{display:flex;gap:4px;align-items:baseline}.c.np .pn{min-width:5.9em}.c.np .ln{font-weight:700;min-width:.8em}.fg select,.fg input{min-height:40px;font-size:15px;padding:6px 8px;width:100%}.fg .nt{grid-column:2/-1}.fg .rw{grid-column:2/-1;font-size:12.5px;color:var(--warn);margin-top:-4px}.fg .hx{grid-column:2/-1;display:grid;grid-template-columns:6em minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px;margin:-4px 0 6px}.fg .hx input{min-height:34px;font-size:14px}.hn{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:5px;padding:0 5px;color:var(--mute)}.vr .by{color:var(--mute)}.tun{font-family:inherit;color:var(--mute)}.skl{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.skl input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
 @media(max-width:600px){.vg{grid-template-columns:minmax(0,1fr);gap:8px}.vr{display:grid;grid-template-columns:7.2em minmax(0,1fr) max-content;column-gap:8px;row-gap:1px;align-items:baseline}.vr .c{grid-row:1/4}.vr .tt{grid-column:2;grid-row:1}.vr .ky{grid-column:3;grid-row:1}.vr .tn,.vr .sk,.vr .w{grid-column:2/-1}.vr .tn:empty,.vr .sk:empty{display:none}.fg{grid-template-columns:minmax(0,1fr) 5em max-content}.fg .c{grid-column:1/-1;margin-bottom:-6px}.fg select{grid-column:1/-1}.fg .kin{grid-column:1/3}.fg .nt{grid-column:1/-1}.fg .ht{grid-column:1/-1}.fg .rw{grid-column:1/-1}.fg .hx{grid-column:1/-1;grid-template-columns:5.5em minmax(0,1fr)}.fg .hx .sol,.fg .hx input:last-child{grid-column:1/-1}}
 .vw{display:grid;gap:4px}.ln{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-height:30px}.ln>span{flex:none;width:6.2em;color:var(--mute);font-size:13px;font-weight:600}.ln i{color:var(--mute);font-style:normal}.ln.off{opacity:.6}.ln b{font-weight:500}
 .k{font-style:normal;font-size:13px;padding:1px 7px;border:1px solid var(--rule);border-radius:5px;color:var(--mute);white-space:nowrap}
@@ -118,6 +119,7 @@ fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;di
  <div class="chips">
   <span class="chip" id="cloudChip"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Connecting…</span></span>
   <button class="chip" id="authChip" type="button">Sign in to edit</button>
+  <button class="chip" id="chkChip" type="button" hidden>⚠ <span id="chkN">0</span> to check</button>
   <button class="chip" id="xlChip" type="button"><span class="dot" id="xlDot"></span><span id="xlTxt">Sheet: checking…</span></button>
  </div>
 </header>
@@ -136,7 +138,7 @@ const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],
 const playBtn=(id,o)=>{const a=o.audio||'',u=/^https:\/\//i.test(a),m=/\.midi?$/i.test(a);return`<button type="button" class="play${cur&&cur.id===id?' on':''}" data-play="${esc(id)}" aria-label="Play audio for ${esc(o.title)}"><span class="pi"></span>${u&&!/\.(mp3|m4a|aac|ogg|oga|wav|mid|midi)([?#]|$)/i.test(a)?'Link':m?'MIDI':'Audio'}</button>`};
 const td=(c,o,id)=>c[0]==='audio'?`<td class="au" data-l="Audio">${o.audio?playBtn(id,o):''}</td>`:`<td class="${c[0]==='title'?'t':c[0]==='tunes'?'sol':''}" data-l="${c[1]}">${esc(c[0]==='tunes'?sfa(o.tunes):o[c[0]])}</td>`;
 // a selection holds, per part: the setting id (ordinaries) or the title (other parts), _k key used, _s skipped; other parts also _h hymn no., _n tune name, _t sol-fa, _a artist or cantor
-const SELF=['notes',...PARTS.flatMap(p=>p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s']:[p.f,p.f+'_k',p.f+'_s'])];
+const SELF=['notes',...PARTS.flatMap(p=>p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s'])];
 // Entrance, Offertory and Communion have two song lines; the second Offertory line (field 'consecration') may be a Consecration song
 const PL=p=>p.label;
 // on screen: the part's name once, then 1 and 2 in front of its lines
@@ -324,15 +326,15 @@ function renderHidden(){const rows=[...ORD.entries()].filter(([,o])=>o.hidden===
  ${rows.length===0?'<p class="empty">Nothing is hidden.</p>':`<table class="sheet"><thead><tr><th>Part</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(([id,o])=>`<tr data-id="${esc(id)}"><td class="n" style="width:auto;text-align:left">${esc(OP.find(p=>p.k===o.part)?.label||o.part)}</td>${COLS.map(c=>td(c,o,id)).join('')}</tr>`).join('')}</tbody></table>`}`;
  $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(tr)edit(tr.dataset.id)});bindXl()}
 // nearest other Sunday (within 6 weeks either side) where this part had the same song
-function nearSame(k,p,s){const d0=Date.parse(k.slice(0,10)),id=norm(s[p.f]).toLowerCase(),hn=p.h?norm(s[p.f+'_h']).toLowerCase():'';if(!id&&!hn)return null;let best=null;
- const ps=p.h?PARTS.filter(q=>q.h):[p];for(const[k2,x]of SEL){if(k2===k)continue;const hit=ps.some(q=>x[q.f+'_s']!=='Yes'&&((id&&norm(x[q.f]).toLowerCase()===id)||(hn&&norm(x[q.f+'_h']).toLowerCase()===hn)));if(!hit)continue;const dd=(Date.parse(k2.slice(0,10))-d0)/864e5;if(Math.abs(dd)<=42&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={k:k2,dd}}return best}
+function nearSame(k,p,s){const d0=Date.parse(k.slice(0,10)),id=norm(s[p.f]).toLowerCase(),hn=p.h?norm(s[p.f+'_h']).toLowerCase():'',si=p.h&&s[p.f+'_i']&&s[p.f+'_i']!=='none'?s[p.f+'_i']:'';if(!id&&!hn)return null;let best=null;
+ const ps=p.h?PARTS.filter(q=>q.h):[p];for(const[k2,x]of SEL){if(k2===k)continue;const hit=ps.some(q=>x[q.f+'_s']!=='Yes'&&((id&&norm(x[q.f]).toLowerCase()===id)||(hn&&norm(x[q.f+'_h']).toLowerCase()===hn)||(si&&x[q.f+'_i']===si)));if(!hit)continue;const dd=(Date.parse(k2.slice(0,10))-d0)/864e5;if(Math.abs(dd)<=42&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={k:k2,dd}}return best}
 function lastSungBefore(k,id){let b='';for(const[k2,x]of SEL)if(k2<k&&x.agnus!==undefined&&false){}for(const[k2,x]of SEL){if(k2>=k)continue;for(const p of OP)if(x[p.f]===id&&x[p.f+'_s']!=='Yes'&&k2>b)b=k2}return b}
 const rwText=n=>{const w=Math.round(Math.abs(n.dd)/7),f=fmtDay(n.k.slice(0,10));return`Also sung ${f.dm}${n.dd<0?(w?', '+w+' week'+(w>1?'s':'')+' before':''):(w?', '+w+' week'+(w>1?'s':'')+' after':'')}`};
 function songText(k){const s=SEL.get(k);if(!s)return'';const L=labels();return PARTS.map(p=>p.h?[s[p.f],s[p.f+'_h'],s[p.f+'_n'],s[p.f+'_a']].join(' '):(L.get(s[p.f])?.l||'')).join(' | ')}
-function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;if(x.h)m['h:'+x.h.toLowerCase()]=x}}return m}
+function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;if(x.h)m['h:'+x.h.toLowerCase()]=x;const si=s[p.f+'_i'];if(si&&si!=='none')m['i:'+si]=x}}return m}
 function ed0(){if(!selEdit.size)return'';const M=hymnMemo(),ts=[...new Set(Object.values(M).map(x=>x.t))].sort(),info=x=>[x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '),hs=Object.keys(M).filter(q=>q.startsWith('h:')).map(q=>M[q]).sort((a,b)=>a.h.localeCompare(b.h,undefined,{numeric:true}));
  return`<datalist id="hnlist">${hs.map(x=>`<option value="${esc(x.h)}" label="${esc(x.t)}">`).join('')}</datalist><datalist id="hlist">${ts.map(t=>{const x=M['t:'+t.toLowerCase()];return`<option value="${esc(t)}"${x&&info(x)?` label="${esc(info(x))}"`:''}>`}).join('')}</datalist>`}
-function renderSel(){const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
+function renderSel(){CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
  const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
  const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
 const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDay(l).dm+(l.slice(0,4)!==k.slice(0,4)?' '+l.slice(2,4):''):''};
@@ -343,7 +345,7 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
   const s=SEL.get(d.key)||{},f=fmtDay(d.date),ed=selEdit.has(d.key),noG=p=>p.k==='Gloria'&&!d.gloria;
   const vrow=p=>{const v=s[p.f],sk=s[p.f+'_s']==='Yes',ks=s[p.f+'_k'];
     if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],t=s[p.f+'_t'],a=s[p.f+'_a'];
-     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${h?`<em class="hn" title="Hymn number">${esc(h)}</em>`:''}<span>${esc(v||'')}${a?` <span class="by">${v?'– ':''}${esc(a)}</span>`:''}</span></span><span class="sol tn">${n?`<i class="tun">${esc(n)}</i>${t?' ':''}`:''}${esc(sfa(t||''))}</span><span class="ky">${ks?`<em class="k used" title="Key">${esc(ks)}</em>`:''}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`}
+     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${CK.has(d.key+'|'+p.f)?'<button type="button" class="cw" data-chk title="Needs checking">⚠</button>':''}${h?`<em class="hn" title="Hymn number">${esc(h)}</em>`:''}<span>${esc(v||'')}${a?` <span class="by">${v?'– ':''}${esc(a)}</span>`:''}</span></span><span class="sol tn">${n?`<i class="tun">${esc(n)}</i>${t?' ':''}`:''}${esc(sfa(t||''))}</span><span class="ky">${ks?`<em class="k used" title="Key">${esc(ks)}</em>`:''}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`}
     const o=ORD.get(v),k=ks||o?.key||'';
     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}${o&&o.audio?' '+playBtn(v,o):''}</span><span class="sol tn">${esc(sfa(o?.tunes||''))}</span><span class="ky">${k?`<em class="k${ks?' used':''}" title="${ks?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`};
   const filled=PARTS.filter(p=>hasP(s,p));const firstOf=p=>p.n&&filled.find(q=>q.g===p.g)===p;
@@ -351,7 +353,7 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
   const rw=p=>{if(!hasP(s,p))return'';const n=nearSame(d.key,p,s);return n?`<span class="rw">⚠ ${esc(rwText(n))}</span>`:''};
   const ac=f=>AUTO.has(d.key+'|'+f)?' auto':'';
   const frow=p=>{const id=`s-${esc(d.key)}-${p.f}`,lab=`<label class="c${p.n?' np':''}" for="${id}" aria-label="${esc(p.label)}">${LH(p)}${noG(p)?'<br><span class="nowarn">not sung this day</span>':''}</label>`,skl=`<label class="skl"><input type="checkbox" data-f="${p.f}_s"${s[p.f+'_s']==='Yes'?' checked':''}> Skipped</label>`;
-    if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" list="hlist" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" list="hnlist" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="${ac(p.f+'_n')}" data-f="${p.f}_n" value="${esc(s[p.f+'_n'])}" placeholder="Tune name" aria-label="${p.label} tune name"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"><input class="${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Artist'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'artist'}"></div>${rw(p)}`;
+    if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="${ac(p.f+'_n')}" data-f="${p.f}_n" value="${esc(s[p.f+'_n'])}" placeholder="${esc(tuneHint(s,p))}" aria-label="${p.label} tune name"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"><input class="${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Artist'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'artist'}"></div>${rw(p)}`;
     const v=s[p.f],o=v&&ORD.get(v);return`${lab}<select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used">${skl}${rw(p)}`};
   const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
   html+=`<div class="day${nextDay&&d.key===nextDay.key?' next':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d"><b>${f.dm}</b>${f.wd} ${f.y}${nextDay&&d.key===nextDay.key?'<br><span style="color:var(--red);font-weight:600">Next</span>':''}</div><div><div class="nm"><span>${esc(d.name)}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${ed?form:view}</div></div>`}
@@ -360,10 +362,13 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
  const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
  $('jump')?.addEventListener('click',()=>$('d-'+nextDay.key)?.scrollIntoView({block:'start'}));
  $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareDay(b.dataset.share));
+ $('main').querySelectorAll('[data-chk]').forEach(b=>b.onclick=openChecks);
  $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else selEdit.add(k);if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
  $('main').querySelectorAll('.day').forEach(el=>{const seen=e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f&&AUTO.delete(el.dataset.k+'|'+f))t.classList.remove('auto')};el.addEventListener('input',seen);el.addEventListener('focusout',seen)});
  $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;const cs={...(SEL.get(k)||{})};
   if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
+  if(t._picked){t._picked=false;return}
+  {const lp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(lp&&cs[lp.f+'_i'])cs[lp.f+'_i']=''}
   if(t.type==='checkbox')cs[f]=t.checked?'Yes':'';else cs[f]=t.tagName==='SELECT'?t.value:/_t$/.test(f)?unsfa(norm(t.value)):norm(t.value);
   const hp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(hp&&cs[f]){const m=hymnMemo()[(f===hp.f?'t:':'h:')+cs[f].toLowerCase()];if(m)for(const[x,y]of[['',m.t],['_h',m.h],['_n',m.n],['_t',m.sf],['_k',m.k],['_a',m.a]])if(y&&!cs[hp.f+x]){cs[hp.f+x]=y;AUTO.add(k+'|'+hp.f+x);const el2=el.querySelector(`[data-f="${hp.f+x}"]`);if(el2){el2.value=x==='_t'?sfa(y):y;el2.classList.add('auto')}}}
   if(t.tagName==='SELECT'){const o=ORD.get(t.value),ki=el.querySelector(`[data-f="${f}_k"]`);if(ki)ki.placeholder=o?.key||'Key';
@@ -390,13 +395,14 @@ $('authChip').onclick=async()=>{const A=window.MO_AUTH;if(!A)return;try{if(A.use
 window.addEventListener('mo-auth',()=>{canEdit=!!window.MO_AUTH?.canEdit;document.body.classList.toggle('ro',!canEdit);if(!canEdit){reord=false;selEdit.clear()}authChip();softRender()});
 window.addEventListener('mo-write-error',e=>toast('Not saved: '+(e.detail?.code||e.detail?.message||'error')));
 document.body.classList.add('ro');
-async function boot(){renderTabs();render();for(let i=0;i<100&&!window.claude;i++)await new Promise(r=>setTimeout(r,50));if(window.MO_AUTH){canEdit=!!window.MO_AUTH.canEdit;document.body.classList.toggle('ro',!canEdit);authChip()}
+async function boot(){renderTabs();render();loadSongs();for(let i=0;i<100&&!window.claude;i++)await new Promise(r=>setTimeout(r,50));if(window.MO_AUTH){canEdit=!!window.MO_AUTH.canEdit;document.body.classList.toggle('ro',!canEdit);authChip()}
  const timer=setTimeout(()=>{if(!fresh.o)cloud('off','Can’t reach the cloud yet')},10000);
  db=await (window.claude?.use?.('db')??null);
  if(!db){clearTimeout(timer);cloud('off','Can’t load the data');loaded.o=loaded.s=true;render();}
  else{
   db.collection('ordinaries').onSnapshot(s=>{ORD.clear();for(const d of s.docs)ORD.set(d.id,d.data());loaded.o=true;if(!s.metadata.fromCache){fresh.o=true;clearTimeout(timer);cloud('on','Live')}renderTabs();if(!$('back').classList.contains('open')||tab==='Selections')softRender()},e=>cloud('off','Cloud error: '+e.code));
   db.collection('selections').onSnapshot(s=>{SEL.clear();for(const d of s.docs)SEL.set(d.id,d.data());const first=!loaded.s;loaded.s=true;if(first)setTimeout(checkFill,0);if(!s.metadata.fromCache){fresh.s=true}softRender()},e=>cloud('off','Cloud error: '+e.code));
+  db.doc('meta/checks').onSnapshot(s=>{CHK=s.exists?{dismissed:{},...s.data()}:{dismissed:{}};checkChip();if(tab==='Selections'&&!$('back').classList.contains('open'))softRender()},()=>{});
   db.doc('meta/sync').onSnapshot(s=>{meta=s.exists?s.data():null;xlChip();if(showXl)softRender()},()=>{});
  }
  xlChip();
@@ -420,6 +426,84 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
   if(a.k===':'&&pv[a.st-1]==='|')return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null);
   if(a.k===':')return put(pv.slice(0,a.st)+' | '+pv.slice(a.en),a.en,{st:a.st,en:a.en,k:'|'});
   return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null)}});
+/* ---------- songs from the books (songs.json, made from the compendium by tools/songs_json.py) ---------- */
+let SONGS=null,POSS=[],MERGED={},SBUILT='',CHK={dismissed:{}},CK=new Set();const SBY=new Map();
+const nt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function loadSongs(){try{const j=await(await fetch('songs.json')).json();SONGS=j.songs;POSS=j.possible||[];MERGED=j.merged||{};SBUILT=j.built||'';for(const x of SONGS){x._t=nt(x.t);x._a=[x.t,...(x.o||[])].map(nt);x._n=nt([x.t,...(x.o||[]),x.f||''].join(' '));SBY.set(x.i,x)}if(!$('back').classList.contains('open'))softRender();checkChip()}catch(e){console.warn('songs.json',e)}}
+const songOf=i=>SBY.get(MERGED[i]||i);
+const songNo=x=>x.h1?x.h1[0]:x.h2?'H2-'+x.h2[0].replace(/^0+/,''):''; // Hymnal 1 numbers are written plain, Hymnal 2 as H2-190
+const songRef=x=>[x.h1&&'H1 '+x.h1.join(', '),x.h2&&'H2 '+x.h2.map(v=>v.replace(/^0+/,'')).join(', '),x.c&&'CHB '+x.c,x.s&&'Choir list'].filter(Boolean).join(' · ');
+const dupOf=x=>POSS.filter(m=>m.a===x.i||m.b===x.i).map(m=>songOf(m.a===x.i?m.b:m.a)).filter(Boolean);
+function byNumber(q,plainIsH1){const m=nt(q).match(/^(h1|h2|chb)?\s*0*(\d+\s?[a-z]?)$/);if(!m)return null;const z=m[2].replace(/\s/g,'').toUpperCase(),eq=v=>String(v).toUpperCase().replace(/^0+/,'')===z,out=[];
+ for(const x of SONGS){if((!m[1]||m[1]==='h1')&&(x.h1||[]).some(eq))out.push([0,x]);else if((m[1]==='h2'||(!m[1]&&!plainIsH1))&&(x.h2||[]).some(eq))out.push([m[1]?0:1,x]);else if((m[1]==='chb'||(!m[1]&&!plainIsH1))&&String(x.c||'').split(/\s*,\s*/).some(eq))out.push([m[1]?0:2,x])}
+ return out.sort((a,b)=>a[0]-b[0]).map(a=>a[1])}
+function searchSongs(q){if(!SONGS)return[];const n=nt(q);if(!n)return[];const bn=byNumber(q,false);if(bn)return bn.slice(0,15);
+ const w=n.split(' '),out=[];for(const x of SONGS){if(!w.every(t=>x._n.includes(t)))continue;out.push([x._t.startsWith(n)?0:x._a.some(a=>a.startsWith(n))?1:x._t.includes(n)?2:3,x])}
+ return out.sort((a,b)=>a[0]-b[0]||a[1].t.localeCompare(b[1].t)).slice(0,15).map(a=>a[1])}
+const sameTitle=(x,t)=>t&&x._a.some(a=>a===t||(t.length>=8&&(a.startsWith(t)||t.startsWith(a))));
+// which book song a Sunday's line is: the saved link, else its hymn no. and title
+function linkOf(s,p){if(!SONGS)return{};const i=s[p.f+'_i'];if(i==='none')return{none:1};if(i){const x=songOf(i);return x?{x}:{err:'gone',cands:[]}}
+ const t=nt(s[p.f]),hn=norm(s[p.f+'_h']);
+ if(hn){const bn=byNumber(hn,true);if(bn&&bn.length){const ok=bn.filter(x=>sameTitle(x,t));if(ok.length===1||(!t&&bn.length===1))return{x:ok[0]||bn[0]};return{err:'mismatch',bn,cands:[...bn,...SONGS.filter(x=>sameTitle(x,t)).slice(0,4)]}}}
+ if(!t)return{err:'nofound',cands:[]};
+ const ex=SONGS.filter(x=>x._a.includes(t));if(ex.length===1&&!hn)return{x:ex[0]};if(ex.length>1)return{err:'many',cands:ex};
+ const lo=SONGS.filter(x=>sameTitle(x,t));if(lo.length===1&&!hn)return{x:lo[0]};return{err:'nofound',cands:lo.length?lo.slice(0,6):searchSongs(s[p.f]).slice(0,4)}}
+function tuneHint(s,p){const r=linkOf(s,p),tu=r.x&&r.x.tu;return tu&&tu.length>1?'Tune: '+tu.map(x=>x[0]).join(' / '):'Tune name'}
+// what needs a look: Sunday songs not found, doubtful or ambiguous, and possible duplicates in the books
+function checks(){const L=[];if(!SONGS)return L;const seen=new Set();
+ for(const[k,s]of[...SEL].sort())for(const p of PARTS){if(!p.h||!(s[p.f]||s[p.f+'_h']))continue;const r=linkOf(s,p);
+  if(r.err){const key=[k,p.f,r.err,nt(s[p.f]),s[p.f+'_h']||''].join('|');if(!CHK.dismissed[key])L.push({key,k,p,s,kind:r.err,r})}
+  else if(r.x)for(const m of POSS)if((m.a===r.x.i||m.b===r.x.i)){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m,k,p,s})}}}
+ for(const m of POSS){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m})}}
+ return L}
+function checkChip(){const n=checks().length,c=$('chkChip');if(!c)return;c.hidden=!n;$('chkN').textContent=n}
+function ckText(c){const nm=c.k?`${esc(fmtDay(c.k.slice(0,10)).dm)} · ${esc(c.p.label)}: `:'',ti=esc(c.s?c.s[c.p.f]||'':''),hn=esc(c.s?c.s[c.p.f+'_h']||'':'');
+ if(c.kind==='mismatch')return`${nm}hymn no. <b>${hn}</b> is “${esc(c.r.bn.map(x=>x.t).join('” or “'))}” in the books, but the title says “${ti}”.`;
+ if(c.kind==='many')return`${nm}“${ti}” fits ${c.r.cands.length} different songs in the books. Which one was it?`;
+ if(c.kind==='gone')return`${nm}“${ti}” was linked to a song that is no longer in the compendium.`;
+ if(c.kind==='nofound')return`${nm}“${ti||hn}” isn’t in the books${c.r.cands.length?'. Closest:':'.'}`;
+ const a=songOf(c.m.a),b=songOf(c.m.b);return`${c.k?nm:''}<b>${esc(a?a.t:c.m.ea)}</b> (${esc(c.m.ea)}) and <b>${esc(b?b.t:c.m.eb)}</b> (${esc(c.m.eb)}) may be the same song: ${esc(c.m.why)}${[typeof c.m.lm==='number'&&`lyrics ${c.m.lm}% alike`,typeof c.m.tm==='number'&&`titles ${c.m.tm}% alike`].filter(Boolean).map((t,i,a)=>(i?'':' (')+t+(i===a.length-1?')':'')).join(', ')}.`}
+function openChecks(){const L=checks();
+ const item=(c,n)=>`<div class="cki">${c.kind==='dup'?'<div class="ckw">Possible duplicate in the books</div>':''}<p>${ckText(c)}</p>${canEdit?`<div class="actions">${c.kind==='dup'?'':(c.r.cands||[]).slice(0,5).map((x,j)=>`<button type="button" class="btn ghost" data-use="${n}|${j}">Use ${esc(songRef(x)||'')} ${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-none="${n}">Not in the books</button>`}<button type="button" class="btn ghost" data-later="${n}">${c.kind==='dup'?'Noted':'Later'}</button></div>`:''}</div>`;
+ $('panel').innerHTML=`<h3>To check (${L.length})</h3><p style="margin:0;color:var(--mute)">Songs from your Sundays that don’t match the books cleanly, and songs the books may hold twice.${canEdit?' Pick the right song, mark it as not in the books, or set it aside.':' Sign in to resolve them.'} Same-song decisions are made in song-catalogue.xlsx, then the compendium is rebuilt.${SBUILT?' Song list built '+esc(SBUILT)+'.':''}</p><div class="ckl">${L.length?L.map(item).join(''):'<p>Nothing to check.</p>'}</div><div class="actions" style="margin-top:14px"><button class="btn" type="button" id="ckClose">Close</button></div>`;
+ $('back').classList.add('open');$('ckClose').onclick=close;
+ const later=async c=>{CHK.dismissed[c.key]=new Date().toISOString().slice(0,10);await db.doc('meta/checks').set({dismissed:CHK.dismissed,updatedAt:new Date().toISOString()})};
+ $('panel').querySelectorAll('[data-later]').forEach(b=>b.onclick=async()=>{await later(L[+b.dataset.later]);openChecks()});
+ $('panel').querySelectorAll('[data-none]').forEach(b=>b.onclick=async()=>{const c=L[+b.dataset.none],cs={...(SEL.get(c.k)||{})};cs[c.p.f+'_i']='none';await saveSel(c.k,cs);openChecks()});
+ $('panel').querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{const[n,j]=b.dataset.use.split('|').map(Number),c=L[n],x=c.r.cands[j],cs={...(SEL.get(c.k)||{})};applySong(cs,c.k,c.p,x);await saveSel(c.k,cs);toast('Linked to '+x.t+'.');openChecks()})}
+$('chkChip').onclick=openChecks;
+// choosing a book song fills its line; what the choir used before (tune, sol-fa, key, artist) wins over the book
+function applySong(cs,k,p,x,keepTitle){const M=hymnMemo(),me=M['i:'+x.i]||M['t:'+x.t.toLowerCase()]||{},tu=x.tu||[],one=tu.length===1?tu[0]:null;
+ const v={'':keepTitle&&cs[p.f]?cs[p.f]:x.t,'_h':songNo(x),'_i':x.i,'_n':me.n||(one?one[0]:''),'_t':me.sf||(one?one[1]:''),'_k':me.k||'','_a':me.a||''};
+ for(const suf in v){const old=cs[p.f+suf]||'';cs[p.f+suf]=v[suf];if(suf!=='_i'&&v[suf]&&v[suf]!==old)AUTO.add(k+'|'+p.f+suf);else AUTO.delete(k+'|'+p.f+suf)}return v}
+function applyMemo(cs,k,p,me){const v={'':me.t,'_h':me.h,'_n':me.n,'_t':me.sf,'_k':me.k,'_a':me.a,'_i':''};for(const suf in v){const old=cs[p.f+suf]||'';cs[p.f+suf]=v[suf]||'';if(suf!=='_i'&&v[suf]&&v[suf]!==old)AUTO.add(k+'|'+p.f+suf);else AUTO.delete(k+'|'+p.f+suf)}return v}
+/* suggestion list under the title and hymn no. boxes */
+const SG=document.createElement('div');SG.id='sugg';SG.setAttribute('role','listbox');document.body.appendChild(SG);let sgIn=null,sgL=[],sgOn=-1;
+const sgPart=inp=>{const f=inp.dataset.f||'';return PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'))};
+function sgShow(inp){const p=sgPart(inp),q=inp.value.trim();if(!p||!q){sgHide();return}sgIn=inp;
+ const M=hymnMemo(),books=searchSongs(q),n=nt(q),seenT=new Set(books.flatMap(x=>x._a));
+ const mine=Object.entries(M).filter(([k,x])=>k.startsWith('t:')&&!seenT.has(nt(x.t))&&(nt(x.t).includes(n)||nt(x.h)===n)).slice(0,6).map(([,x])=>({me:x}));
+ const lastSung=x=>{let b='';for(const[k2,s2]of SEL)if(PARTS.some(pp=>pp.h&&s2[pp.f+'_i']===x.i&&s2[pp.f+'_s']!=='Yes')&&k2>b)b=k2;return b};
+ sgL=[...books.map(x=>({x})),...mine];if(!sgL.length){sgHide();return}sgOn=-1;
+ SG.innerHTML=(books.length?'<div class="sgh">From the books</div>':'')+sgL.map((o,i)=>{if(o.x){const x=o.x,ls=lastSung(x),d=dupOf(x);return`${i===books.length&&mine.length?'<div class="sgh">Entered before</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([songRef(x),(x.tu||[]).map(t=>t[0]).join(' / '),(x.se||[]).join(', '),ls&&'sung '+fmtDay(ls.slice(0,10)).dm].filter(Boolean).join(' · '))}${d.length?` <span class="dw">· ⚠ may be the same as ${esc(d.map(y=>y.t+' ('+songRef(y)+')').join(', '))}</span>`:''}</small></div>`}
+  const x=o.me;return`${i===books.length?'<div class="sgh">Entered before (not found in the books)</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '))}</small></div>`}).join('');
+ const r=inp.getBoundingClientRect(),w=Math.max(r.width,Math.min(420,innerWidth-16)),left=Math.min(r.left,innerWidth-w-8),below=innerHeight-r.bottom;
+ SG.style.left=Math.max(8,left)+'px';SG.style.width=w+'px';if(below<220&&r.top>below){SG.style.top='';SG.style.bottom=(innerHeight-r.top+4)+'px'}else{SG.style.bottom='';SG.style.top=(r.bottom+4)+'px'}SG.classList.add('open')}
+function sgHide(){SG.classList.remove('open');sgIn=null;sgL=[]}
+async function sgPick(i){const o=sgL[i],inp=sgIn;if(!o||!inp)return;const el=inp.closest('.day'),k=el.dataset.k,p=sgPart(inp),cs={...(SEL.get(k)||{})};
+ const v=o.x?applySong(cs,k,p,o.x):applyMemo(cs,k,p,o.me);sgHide();
+ for(const suf in v){const e2=el.querySelector(`[data-f="${p.f+suf}"]`);if(!e2)continue;e2.value=suf==='_t'?sfa(cs[p.f+suf]):cs[p.f+suf];e2._picked=true;e2.classList.toggle('auto',AUTO.has(k+'|'+p.f+suf))}
+ {const e3=el.querySelector(`[data-f="${p.f}_n"]`);if(e3)e3.placeholder=tuneHint(cs,p)}
+ const nn=nearSame(k,p,cs);try{await saveSel(k,cs);toast(nn?'Saved. Heads-up: '+rwText(nn).replace(/^Also/,'also')+'.':'Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}
+const sgFor=t=>t&&t.matches&&t.matches('.day input.ht, .day input.hno');
+document.addEventListener('input',e=>{if(sgFor(e.target))sgShow(e.target)});
+document.addEventListener('focusin',e=>{if(sgFor(e.target)&&e.target.value)sgShow(e.target)});
+document.addEventListener('focusout',e=>{if(e.target===sgIn)setTimeout(()=>{if(document.activeElement!==sgIn)sgHide()},120)});
+document.addEventListener('keydown',e=>{if(!sgIn||e.target!==sgIn||!SG.classList.contains('open'))return;const it=SG.querySelectorAll('.sgi');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sgOn=(sgOn+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((x,j)=>x.classList.toggle('on',j===sgOn));it[sgOn].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&sgOn>=0){e.preventDefault();sgPick(+it[sgOn].dataset.i)}else if(e.key==='Escape')sgHide()});
+SG.addEventListener('pointerdown',e=>{const it=e.target.closest('.sgi');if(!it)return;e.preventDefault();sgPick(+it.dataset.i)});
+$('main').addEventListener('scroll',()=>{if(sgIn)sgShow(sgIn)},{passive:true});
 /* ---------- fill-in link: opens with songs ready to review and save ---------- */
 let fillOpen=false;
 function readFill(){const m=location.hash.match(/^#fill=([A-Za-z0-9_\-]+)/);if(!m)return null;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const j=JSON.parse(decodeURIComponent(escape(b)));return(Array.isArray(j)?j:[j]).filter(x=>x&&x.k&&x.s)}catch(e){return null}}
