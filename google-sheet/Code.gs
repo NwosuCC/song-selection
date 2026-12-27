@@ -10,7 +10,7 @@ const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/datab
 const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Entrance 2',f:'entrance2',label:'Entrance 2',h:1},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1},{k:'Consecration',f:'consecration',label:'Offertory 2',h:1},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1},{k:'Communion 2',f:'communion2',label:'Communion 2',h:1},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
 const OP = PARTS.filter(p=>!p.h);
 const OF = ['part','title','key','tunes','audio','group','artist','language','hidden'];
-const SELF = ['notes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s']),[])];
+const SELF = ['notes','themes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s']),[])];
 const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidden','ID'];
 // Song ID links a hymn row to its song in the compendium (set by the app; 'none' = not in the books)
 const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID','Song ID'];
@@ -18,7 +18,7 @@ const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune'
 const OFF2 = ['offertory 2','offertory ii','2nd offertory','second offertory','offertory hymn 2','offertory song 2'];
 const PL = p=>p.label;
 // Other names people write in the Part column
-const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn','entrance 1','entrance hymn 1'],entrance2:['entrance 2','entrance ii','2nd entrance','second entrance','entrance hymn 2','entrance song 2'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song','offertory 1','offertory hymn 1'],consecration:['consecration','consecration hymn','consecration song'].concat(OFF2),sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn','communion 1','communion hymn 1'],communion2:['communion 2','communion ii','2nd communion','second communion','communion hymn 2','thanksgiving after communion'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note']};
+const ALIAS = {entrance:['entrance','entrance hymn','entrance song','processional','opening hymn','entrance 1','entrance hymn 1'],entrance2:['entrance 2','entrance ii','2nd entrance','second entrance','entrance hymn 2','entrance song 2'],kyrie:['kyrie','kyrie eleison','lord have mercy','o lord have mercy'],gloria:['gloria','glory to god','glory be to god'],psalm:['psalm','responsorial psalm'],alleluia:['alleluia','gospel acclamation','acclamation'],credo:['credo','creed','i believe'],offertory:['offertory','offertory hymn','offertory song','offertory 1','offertory hymn 1'],consecration:['consecration','consecration hymn','consecration song'].concat(OFF2),sanctus:['sanctus','holy holy','holy holy holy','holy'],agnus:['agnus','agnus dei','lamb of god','o lamb of god'],communion:['communion','communion hymn','communion 1','communion hymn 1'],communion2:['communion 2','communion ii','2nd communion','second communion','communion hymn 2','thanksgiving after communion'],recessional:['recessional','recessional hymn','closing hymn','final hymn'],notes:['notes','note'],themes:['themes','theme']};
 const hasP=(s,p)=>!s||!p?false:p.h?['','_h','_n','_t','_a','_k'].some(x=>norm(s[p.f+x])):!!norm(s[p.f]);
 const GREY = '#e6e6e6';
 
@@ -200,7 +200,7 @@ const cellText=v=>typeof v==='number'?(Number.isInteger(v)?String(v):String(v)):
 function dayMap(){const m={};allDays().forEach(d=>{if(!m[d.date]||d.key===d.date)m[d.date]=d.key});return m}
 function isoOf(v){if(v instanceof Date&&!isNaN(v))return Utilities.formatDate(v,Session.getScriptTimeZone(),'yyyy-MM-dd');const t=norm(v);if(!t)return'';if(/^\d{4}-\d{2}-\d{2}/.test(t))return t.slice(0,10);const d=new Date(t);return isNaN(d)?'':Utilities.formatDate(d,Session.getScriptTimeZone(),'yyyy-MM-dd')}
 function partOf(label,fin){const l=norm(label).toLowerCase().replace(/[.:]+$/,'');if(!l)return null;
-  for(const f in ALIAS)if(ALIAS[f].indexOf(l)>=0)return f==='notes'?{notes:1}:{p:PARTS.find(x=>x.f===f)};
+  for(const f in ALIAS)if(ALIAS[f].indexOf(l)>=0)return f==='notes'?{notes:1}:f==='themes'?{themes:1}:{p:PARTS.find(x=>x.f===f)};
   const p=PARTS.find(x=>x.k.toLowerCase()===l||x.label.toLowerCase()===l);if(p)return{p:p};
   // a setting's own name used as the part (e.g. "Obong Tua Nnyin")
   for(const [id,o] of fin){const t=norm(o.title).toLowerCase();if(t&&(t===l||t.indexOf(l+' ')===0))return{p:OP.find(x=>x.k===o.part),named:norm(label)}}
@@ -229,7 +229,8 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
     const s=exS.get(day),P=partOf(pl,fin);
     const keepX=k=>{if(xs.length){xCells[day+'|'+k]={};xs.forEach(i=>xCells[day+'|'+k][i]=row[i])}};
     if(P&&P.notes){if(!seen[day+'|notes']){seen[day+'|notes']=1;s.notes=t('Title');keepX('notes');return}}
-    if(!P||P.notes||seen[day+'|'+P.p.f]){(xRows[day]=xRows[day]||[]).push(row.slice());return}
+    if(P&&P.themes){if(!seen[day+'|themes']){seen[day+'|themes']=1;s.themes=t('Title');keepX('themes');return}}
+    if(!P||P.notes||P.themes||seen[day+'|'+P.p.f]){(xRows[day]=xRows[day]||[]).push(row.slice());return}
     const p=P.p;seen[day+'|'+p.f]=1;keepX(p.f);
     let title=t('Title'),sol=t('Sol-fa');if(/^\|/.test(title)){if(!sol)sol=title;title='';fix=true}
     title=title.replace(/^\((.*)\)$/,'$1').trim();
@@ -253,12 +254,13 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
 function writeSel(T,finS,fin,L0){
   const sh=T.sh,hdr=T.hdr,H={};hdr.forEach((h,i)=>{if(h&&H[h]==null)H[h]=i});const W=hdr.length;
   const days=allDays(),byKey=new Map(days.map(d=>[d.key,d])),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
-  const used=k=>finS.has(k)&&PARTS.some(p=>hasP(finS.get(k),p))||(finS.get(k)||{}).notes||T.xRows[k];
+  const used=k=>finS.has(k)&&PARTS.some(p=>hasP(finS.get(k),p))||(finS.get(k)||{}).notes||(finS.get(k)||{}).themes||T.xRows[k];
   const keys=new Set([...finS.keys()].filter(used).concat(Object.keys(T.xRows)));
   days.filter(d=>d.date>=today&&!keys.has(d.key)).slice(0,3).forEach(d=>keys.add(d.key+'|t'));
   const out=[],kind=[];
   [...keys].sort().forEach(kk=>{const tmpl=/\|t$/.test(kk),k=kk.replace(/\|t$/,''),d=byKey.get(k)||{date:k.slice(0,10),name:'',season:'',cyc:''},s=finS.get(k)||{},rows=[];
     const mk=(part,f)=>{const r=new Array(W).fill('');r[H['Part']]=part;const x=T.xCells[k+'|'+f]||{};for(const i in x)r[i]=x[i];return r};
+    if(s.themes)rows.push([(()=>{const r=mk('Themes','themes');r[H['Title']]=s.themes;return r})(),'n']);
     (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(PL(p,s),p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
       if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a']);set('Song ID',s[p.f+'_i'])}
       else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Artist',o?(o.artist||o.group):'');set('ID',o?id:'')}

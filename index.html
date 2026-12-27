@@ -138,7 +138,7 @@ const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],
 const playBtn=(id,o)=>{const a=o.audio||'',u=/^https:\/\//i.test(a),m=/\.midi?$/i.test(a);return`<button type="button" class="play${cur&&cur.id===id?' on':''}" data-play="${esc(id)}" aria-label="Play audio for ${esc(o.title)}"><span class="pi"></span>${u&&!/\.(mp3|m4a|aac|ogg|oga|wav|mid|midi)([?#]|$)/i.test(a)?'Link':m?'MIDI':'Audio'}</button>`};
 const td=(c,o,id)=>c[0]==='audio'?`<td class="au" data-l="Audio">${o.audio?playBtn(id,o):''}</td>`:`<td class="${c[0]==='title'?'t':c[0]==='tunes'?'sol':''}" data-l="${c[1]}">${esc(c[0]==='tunes'?sfa(o.tunes):o[c[0]])}</td>`;
 // a selection holds, per part: the setting id (ordinaries) or the title (other parts), _k key used, _s skipped; other parts also _h hymn no., _n tune name, _t sol-fa, _a artist or cantor
-const SELF=['notes',...PARTS.flatMap(p=>p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s'])];
+const SELF=['notes','themes',...PARTS.flatMap(p=>p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i']:[p.f,p.f+'_k',p.f+'_s'])];
 // Entrance, Offertory and Communion have two song lines; the second Offertory line (field 'consecration') may be a Consecration song
 const PL=p=>p.label;
 // on screen: the part's name once, then 1 and 2 in front of its lines
@@ -262,15 +262,23 @@ function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{par
  if(id)$('hideBtn').onclick=async()=>{const cur=ORD.get(id),r={};for(const f of FIELDS)r[f]=cur[f]||'';const was=r.hidden;r.hidden=was==='Yes'?'':'Yes';close();try{await saveOrd(id,r);toast(r.hidden?'Moved '+r.title+' to Hidden. It turns grey in the Google Sheet.':'Restored '+r.title,async()=>{r.hidden=was;await saveOrd(id,r);toast('Undone')})}catch(er){toast('Could not save: '+(er.message||er.code))}}}
 function close(){$('back').classList.remove('open');softRender()}
 /* ---------- share a Sunday ---------- */
-function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},f=fmtDay(k.slice(0,10)),L=labels(),files=[];
- let t=`*${d?d.name:k}*\n${f.wd} ${f.dm} ${f.y}\n`;
- for(const p of PARTS){const v=s[p.f];if(!hasP(s,p)||s[p.f+'_s']==='Yes')continue;
-  if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],a=s[p.f+'_a'],k2=s[p.f+'_k'];t+=`\n*${PL(p,s)}:* ${h?h+' · ':''}${v||''}${n?' ('+n+')':''}${a?' – '+a:''}${k2?' (Key '+k2+')':''}\n`;if(s[p.f+'_t'])t+='```'+sfa(s[p.f+'_t'])+'```\n';continue}
-  const o=ORD.get(v);
-  if(!o){t+=`\n*${p.label}:* ${v.startsWith('?')?v.slice(1):'(setting removed)'}\n`;continue}
-  const by=o.artist||o.group,k2=s[p.f+'_k']||o.key;t+=`\n*${p.label}:* ${o.title}${by?' – '+by:''}${k2?' (Key '+k2+')':''}\n`;
-  if(o.tunes)t+='```'+sfa(o.tunes)+'```\n';
-  const a=o.audio||'';if(/^https:\/\//i.test(a))t+='Listen: '+a+'\n';else if(a.startsWith('file:')){files.push([v,a.slice(5)]);t+='Audio: '+a.slice(5)+' (attached)\n'}}
+// liturgical colour and, in Advent, the candle of the day
+const COLNAME={'var(--violet)':'Purple','var(--gold)':'White','var(--green)':'Green','var(--crimson)':'Red','var(--rose)':'Rose'};
+const CANDLES=['',"Prophet's Candle: HOPE","Bethlehem's Candle: PEACE","Shepherd's Candle: JOY","Angel's Candle: LOVE"];
+const themesOf=s=>String(s.themes||'').split(/\s*(?:\n|;)\s*/).map(x=>x.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},L=labels(),files=[],up=x=>String(x||'').toUpperCase();
+ const dt=new Date(k.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+ const adv=d&&String(d.name).match(/^(\d)\w\w Sunday of Advent/),col=d&&(COLNAME[d.col]||COLNAME[COL[d.season]]);
+ let t=`*${up(dt)}*\n*${up(d?d.name:k)}${d&&d.cyc?', YEAR '+d.cyc:''}*\n`;
+ if(col)t+=`COLOUR: ${col}${adv&&CANDLES[+adv[1]]?' ('+CANDLES[+adv[1]]+')':''}\n`;
+ const th=themesOf(s);if(th.length)t+=`\n*THEMES*\n${th.map(x=>'- '+x).join('\n')}\n`;
+ const line=p=>{const v=s[p.f];if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],a=s[p.f+'_a'],k2=s[p.f+'_k'];return`${h?h+' · ':''}${v||''}${n?' ('+n+')':''}${a?' – '+a:''}${k2?' (Key '+k2+')':''}\n`+(s[p.f+'_t']?'```'+sfa(s[p.f+'_t'])+'```\n':'')}
+  const o=ORD.get(v);if(!o)return(v.startsWith('?')?v.slice(1):'(setting removed)')+'\n';const by=o.artist||o.group,k2=s[p.f+'_k']||o.key;let r=`${o.title}${by?' – '+by:''}${k2?' (Key '+k2+')':''}\n`+(o.tunes?'```'+sfa(o.tunes)+'```\n':'');
+  const a=o.audio||'';if(/^https:\/\//i.test(a))r+='Listen: '+a+'\n';else if(a.startsWith('file:')){files.push([v,a.slice(5)]);r+='Audio: '+a.slice(5)+' (attached)\n'}return r};
+ const done=new Set();
+ for(const p of PARTS){if(done.has(p))continue;const grp=p.g?PARTS.filter(q=>q.g===p.g):[p];grp.forEach(q=>done.add(q));
+  const on=grp.filter(q=>hasP(s,q)&&s[q.f+'_s']!=='Yes');if(!on.length)continue;
+  t+=`\n*${up(p.g||p.label)}*\n`+(on.length>1?on.map((q,i)=>(i+1)+'. '+line(q)).join(''):line(on[0]))}
  if(s.notes)t+='\n'+s.notes+'\n';return{text:t,files,title:d?d.name:k}}
 async function shareDay(k){const {text,files,title}=dayText(k);let fl=[];
  $('panel').innerHTML=`<h3>Share ${esc(title)}</h3><p class="hint">Ready for WhatsApp or any chat app. Sol-fa is set in monospace.</p><pre class="sol" id="shTxt" style="white-space:pre-wrap;background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:10px;max-height:45vh;overflow:auto;font-size:13.5px">${esc(text)}</pre><p class="hint" id="shSt">${files.length?'Getting '+files.length+' audio file'+(files.length>1?'s':'')+'…':''}</p><div class="actions"><button class="btn ghost" type="button" id="shCopy">Copy text</button><span class="sp"></span><button class="btn ghost" type="button" id="shClose">Close</button><button class="btn" type="button" id="shGo"${files.length?' disabled':''}>Share</button></div>`;
@@ -349,13 +357,13 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
     const o=ORD.get(v),k=ks||o?.key||'';
     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}${o&&o.audio?' '+playBtn(v,o):''}</span><span class="sol tn">${esc(sfa(o?.tunes||''))}</span><span class="ky">${k?`<em class="k${ks?' used':''}" title="${ks?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`};
   const filled=PARTS.filter(p=>hasP(s,p));const firstOf=p=>p.n&&filled.find(q=>q.g===p.g)===p;
-  const view=`<div class="vg">${filled.length?filled.map(vrow).join(''):'<div class="vr"><i class="w" style="grid-column:1/-1">Nothing chosen yet.</i></div>'}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="w">${esc(s.notes)}</span></div>`:''}</div>`;
+  const view=`<div class="vg">${themesOf(s).length?`<div class="vr"><span class="c">Themes</span><span class="w">${themesOf(s).map(esc).join(' · ')}</span></div>`:''}${filled.length?filled.map(vrow).join(''):'<div class="vr"><i class="w" style="grid-column:1/-1">Nothing chosen yet.</i></div>'}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="w">${esc(s.notes)}</span></div>`:''}</div>`;
   const rw=p=>{if(!hasP(s,p))return'';const n=nearSame(d.key,p,s);return n?`<span class="rw">⚠ ${esc(rwText(n))}</span>`:''};
   const ac=f=>AUTO.has(d.key+'|'+f)?' auto':'';
   const frow=p=>{const id=`s-${esc(d.key)}-${p.f}`,lab=`<label class="c${p.n?' np':''}" for="${id}" aria-label="${esc(p.label)}">${LH(p)}${noG(p)?'<br><span class="nowarn">not sung this day</span>':''}</label>`,skl=`<label class="skl"><input type="checkbox" data-f="${p.f}_s"${s[p.f+'_s']==='Yes'?' checked':''}> Skipped</label>`;
     if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="${ac(p.f+'_n')}" data-f="${p.f}_n" value="${esc(s[p.f+'_n'])}" placeholder="${esc(tuneHint(s,p))}" aria-label="${p.label} tune name"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"><input class="${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Artist'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'artist'}"></div>${rw(p)}`;
     const v=s[p.f],o=v&&ORD.get(v);return`${lab}<select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used">${skl}${rw(p)}`};
-  const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
+  const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-themes">Themes</label><textarea class="nt" rows="2" id="s-${esc(d.key)}-themes" data-f="themes" placeholder="One per line, e.g. The Annunciation">${esc(s.themes)}</textarea><label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
   html+=`<div class="day${nextDay&&d.key===nextDay.key?' next':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d"><b>${f.dm}</b>${f.wd} ${f.y}${nextDay&&d.key===nextDay.key?'<br><span style="color:var(--red);font-weight:600">Next</span>':''}</div><div><div class="nm"><span>${esc(d.name)}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${ed?form:view}</div></div>`}
  $('main').innerHTML=`${ed0()}${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month, date or song" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next Sunday</button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
  $('yr').onchange=e=>{yearSel=+e.target.value;render()};
