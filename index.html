@@ -365,7 +365,7 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
  $('main').querySelectorAll('[data-chk]').forEach(b=>b.onclick=openChecks);
  $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else selEdit.add(k);if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
  $('main').querySelectorAll('.day').forEach(el=>{const seen=e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f&&AUTO.delete(el.dataset.k+'|'+f))t.classList.remove('auto')};el.addEventListener('input',seen);el.addEventListener('focusout',seen)});
- $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;const cs={...(SEL.get(k)||{})};
+ $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;t._dirty=false;const cs={...(SEL.get(k)||{})};
   if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
   if(t._picked){t._picked=false;return}
   {const lp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(lp&&cs[lp.f+'_i'])cs[lp.f+'_i']=''}
@@ -410,9 +410,11 @@ async function boot(){renderTabs();render();loadSongs();for(let i=0;i<100&&!wind
 /* ---------- sol-fa typing aid: space adds " : ", one backspace turns it into " | ", a second leaves the space; "-" adds ".", "| |" closes up ---------- */
 // Works from the value before and after each edit, so phone keyboards that don't report keys behave the same.
 const SOLF='#f-tunes, input.sol[data-f$="_t"]';
-document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(SOLF)){t._sv=t.value;t._sa=null}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(SOLF)){t._sv=t.value;t._sa=null;t._dirty=false}});
+// Safari skips the change event when the last edit was made by this aid, so the box would not save: send it ourselves on leaving
+document.addEventListener('focusout',e=>{const t=e.target;if(t._dirty&&t.matches&&t.matches('.day input.sol')){t._dirty=false;t.dispatchEvent(new Event('change',{bubbles:true}))}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(SOLF)||e.isComposing)return;
- const pv=t._sv??'',nv=t.value,c=t.selectionStart,a=t._sa,put=(v,pos,auto)=>{t.value=v;t.setSelectionRange(pos,pos);t._sv=v;t._sa=auto;t.dispatchEvent(new Event('sfa-aid',{bubbles:true}))};
+ const pv=t._sv??'',nv=t.value,c=t.selectionStart,a=t._sa,put=(v,pos,auto)=>{t.value=v;t.setSelectionRange(pos,pos);t._sv=v;t._sa=auto;t._dirty=true;t.dispatchEvent(new Event('sfa-aid',{bubbles:true}))};
  const dot=t._dot;t._sa=null;t._sv=nv;t._dot=null;
  if(c==null||t.selectionEnd!==c)return;
  const ins=nv.length===pv.length+1&&nv.slice(0,c-1)+nv.slice(c)===pv,ch=ins?nv[c-1]:'';
