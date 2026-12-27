@@ -459,7 +459,7 @@ function linkOf(s,p){if(!SONGS)return{};const i=s[p.f+'_i'];if(i==='none')return
 function tuneHint(s,p){const r=linkOf(s,p),tu=r.x&&r.x.tu;return tu&&tu.length>1?'Tune: '+tu.map(x=>x[0]).join(' / '):'Tune name'}
 // what needs a look: Sunday songs not found, doubtful or ambiguous, and possible duplicates in the books
 function checks(){const L=[];if(!SONGS)return L;const seen=new Set();
- for(const[k,s]of[...SEL].sort())for(const p of PARTS){if(!p.h||!(s[p.f]||s[p.f+'_h']))continue;const r=linkOf(s,p);
+ for(const[k,s]of[...SEL].sort())for(const p of PARTS){if(!p.h||!(s[p.f]||s[p.f+'_h'])||(p.k==='Psalm'&&!s[p.f+'_h']&&!s[p.f+'_i']))continue;const r=linkOf(s,p);
   if(r.err){const key=[k,p.f,r.err,nt(s[p.f]),s[p.f+'_h']||''].join('|');if(!CHK.dismissed[key])L.push({key,k,p,s,kind:r.err,r})}
   else if(r.x)for(const m of POSS)if((m.a===r.x.i||m.b===r.x.i)){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m,k,p,s})}}}
  for(const m of POSS){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m})}}
@@ -490,18 +490,18 @@ function applyMemo(cs,k,p,me){const v={'':me.t,'_h':me.h,'_n':me.n,'_t':me.sf,'_
 const SGOFF=new Set(JSON.parse(localStorage.getItem('ss-sgoff')||'[]'));const sgOff=key=>{if(SGOFF.has(key))return;SGOFF.add(key);try{localStorage.setItem('ss-sgoff',JSON.stringify([...SGOFF].slice(-500)))}catch(e){}};
 const SG=document.createElement('div');SG.id='sugg';SG.setAttribute('role','listbox');document.body.appendChild(SG);let sgIn=null,sgL=[],sgOn=-1;
 const sgPart=inp=>{const f=inp.dataset.f||'';return PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'))};
-function sgShow(inp){const p=sgPart(inp),q=inp.value.trim(),dk=inp.closest('.day')?.dataset.k;if(!p||!q||p.k==='Psalm'||SGOFF.has(dk+'|'+inp.dataset.f)){sgHide();return}sgIn=inp;
+function sgShow(inp){const p=sgPart(inp),q=inp.value.trim(),dk=inp.closest('.day')?.dataset.k;if(!p||!q||p.k==='Psalm'||inp._sgHid||SGOFF.has(dk+'|'+inp.dataset.f)){sgHide();return}sgIn=inp;
  const M=hymnMemo(),books=searchSongs(q),n=nt(q),seenT=new Set(books.flatMap(x=>x._a));
  const mine=Object.entries(M).filter(([k,x])=>k.startsWith('t:')&&!seenT.has(nt(x.t))&&(nt(x.t).includes(n)||nt(x.h)===n)).slice(0,6).map(([,x])=>({me:x}));
  const lastSung=x=>{let b='';for(const[k2,s2]of SEL)if(PARTS.some(pp=>pp.h&&s2[pp.f+'_i']===x.i&&s2[pp.f+'_s']!=='Yes')&&k2>b)b=k2;return b};
  sgL=[...books.map(x=>({x})),...mine];if(!sgL.length){sgHide();return}sgOn=-1;
- const r0=inp.getBoundingClientRect(),up=innerHeight-r0.bottom<220&&r0.top>innerHeight-r0.bottom,off='<div class="sgi sgx" role="option" data-i="-1">(x) Turn off suggestions <small>for this box on this Sunday</small></div>';
+ const r0=inp.getBoundingClientRect(),up=innerHeight-r0.bottom<220&&r0.top>innerHeight-r0.bottom,off='<div class="sgi sgx" role="option" data-i="-1">(x) Hide suggestions</div>';
  SG.innerHTML=(up?'':off)+(books.length?'<div class="sgh">From the books</div>':'')+sgL.map((o,i)=>{if(o.x){const x=o.x,ls=lastSung(x),d=dupOf(x);return`${i===books.length&&mine.length?'<div class="sgh">Entered before</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([songRef(x),(x.tu||[]).map(t=>t[0]).join(' / '),(x.se||[]).join(', '),ls&&'sung '+fmtDay(ls.slice(0,10)).dm].filter(Boolean).join(' · '))}${d.length?` <span class="dw">· ⚠ may be the same as ${esc(d.map(y=>y.t+' ('+songRef(y)+')').join(', '))}</span>`:''}</small></div>`}
   const x=o.me;return`${i===books.length?'<div class="sgh">Entered before (not found in the books)</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '))}</small></div>`}).join('')+(up?off:'');
  const r=inp.getBoundingClientRect(),w=Math.max(r.width,Math.min(420,innerWidth-16)),left=Math.min(r.left,innerWidth-w-8),below=innerHeight-r.bottom;
  SG.style.left=Math.max(8,left)+'px';SG.style.width=w+'px';if(below<220&&r.top>below){SG.style.top='';SG.style.bottom=(innerHeight-r.top+4)+'px'}else{SG.style.bottom='';SG.style.top=(r.bottom+4)+'px'}SG.classList.add('open')}
 function sgHide(){SG.classList.remove('open');sgIn=null;sgL=[]}
-async function sgPick(i){const inp=sgIn;if(i<0&&inp){sgOff(inp.closest('.day').dataset.k+'|'+inp.dataset.f);sgHide();return}const o=sgL[i];if(!o||!inp)return;const el=inp.closest('.day'),k=el.dataset.k,p=sgPart(inp),cs={...(SEL.get(k)||{})};
+async function sgPick(i){const inp=sgIn;if(i<0&&inp){inp._sgHid=true;sgHide();return}const o=sgL[i];if(!o||!inp)return;const el=inp.closest('.day'),k=el.dataset.k,p=sgPart(inp),cs={...(SEL.get(k)||{})};
  const v=o.x?applySong(cs,k,p,o.x):applyMemo(cs,k,p,o.me);sgHide();
  for(const suf in v){const e2=el.querySelector(`[data-f="${p.f+suf}"]`);if(!e2)continue;e2.value=suf==='_t'?sfa(cs[p.f+suf]):cs[p.f+suf];e2._picked=true;e2.classList.toggle('auto',AUTO.has(k+'|'+p.f+suf))}
  {const e3=el.querySelector(`[data-f="${p.f}_n"]`);if(e3)e3.placeholder=tuneHint(cs,p)}
@@ -509,7 +509,7 @@ async function sgPick(i){const inp=sgIn;if(i<0&&inp){sgOff(inp.closest('.day').d
 const sgFor=t=>t&&t.matches&&t.matches('.day input.ht, .day input.hno');
 document.addEventListener('input',e=>{if(sgFor(e.target))sgShow(e.target)});
 document.addEventListener('focusin',e=>{if(sgFor(e.target)&&e.target.value)sgShow(e.target)});
-document.addEventListener('focusout',e=>{if(e.target===sgIn)setTimeout(()=>{if(document.activeElement!==sgIn)sgHide()},120)});
+document.addEventListener('focusout',e=>{if(e.target._sgHid)e.target._sgHid=false;if(e.target===sgIn)setTimeout(()=>{if(document.activeElement!==sgIn)sgHide()},120)});
 document.addEventListener('keydown',e=>{if(!sgIn||e.target!==sgIn||!SG.classList.contains('open'))return;const it=SG.querySelectorAll('.sgi');
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sgOn=(sgOn+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((x,j)=>x.classList.toggle('on',j===sgOn));it[sgOn].scrollIntoView({block:'nearest'})}
  else if(e.key==='Enter'&&sgOn>=0){e.preventDefault();sgPick(+it[sgOn].dataset.i)}else if(e.key==='Escape')sgHide()});
