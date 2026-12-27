@@ -278,7 +278,7 @@ function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},L=labels
  const done=new Set();
  for(const p of PARTS){if(done.has(p))continue;const grp=p.g?PARTS.filter(q=>q.g===p.g):[p];grp.forEach(q=>done.add(q));
   const on=grp.filter(q=>hasP(s,q)&&s[q.f+'_s']!=='Yes');if(!on.length)continue;
-  t+=`\n*${up(p.g||p.label)}*\n`+on.map((q,i)=>(i+1)+'. '+line(q)).join('')}
+  t+=`\n*${up(p.g||p.label)}*\n`+on.map((q,i)=>(p.h?(i+1)+'. ':'')+line(q)).join('')}
  if(s.notes)t+='\n'+s.notes+'\n';return{text:t,files,title:d?d.name:k}}
 async function shareDay(k){const {text,files,title}=dayText(k);let fl=[];
  $('panel').innerHTML=`<h3>Share ${esc(title)}</h3><p class="hint">Ready for WhatsApp or any chat app. Sol-fa is set in monospace.</p><pre class="sol" id="shTxt" style="white-space:pre-wrap;background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:10px;max-height:45vh;overflow:auto;font-size:13.5px">${esc(text)}</pre><p class="hint" id="shSt">${files.length?'Getting '+files.length+' audio file'+(files.length>1?'s':'')+'…':''}</p><div class="actions"><button class="btn ghost" type="button" id="shCopy">Copy text</button><span class="sp"></span><button class="btn ghost" type="button" id="shClose">Close</button><button class="btn" type="button" id="shGo"${files.length?' disabled':''}>Share</button></div>`;

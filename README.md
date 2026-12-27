@@ -53,4 +53,4 @@ then committed. Facts about a song stay in the books; the app only reads this li
 - **To check:** the ⚠ chip lists Sunday songs whose number and title disagree, that fit several songs, or that aren't in the books, and pairs the books may hold twice. Resolve them there, or tap Later / Noted (kept in `meta/checks`). Same-song decisions are made in `song-catalogue.xlsx`; rebuild the compendium and remake `songs.json` afterwards.
 
 ## Sharing a Sunday
-Share builds WhatsApp text: the day and date and the Sunday with its year (in capitals), the colour (and the Advent candle), the day's Themes (a box in the Sunday form, one per line), then each part in capitals with a blank line between parts. Every song is numbered (1., and 2. where a part has two).
+Share builds WhatsApp text: the day and date and the Sunday with its year (in capitals), the colour (and the Advent candle), the day's Themes (a box in the Sunday form, one per line), then each part in capitals with a blank line between parts. Hymns are numbered (1., and 2. where a part has two); the Ordinaries are not.
