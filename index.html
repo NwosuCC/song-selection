@@ -197,6 +197,7 @@ function litYear(Y){
  let ic=D(Y,12,8);if(dow(ic)===0)ic=add(ic,1);push(ic,'Immaculate Conception of the BVM','Advent',{gloria:true,col:'var(--gold)'});
  push(D(Y,12,24),'Christmas: Vigil Mass','Christmas',{suf:'-vigil'});push(D(Y,12,25),'Christmas: the Nativity of the Lord','Christmas');
  let hf=null;for(let d=26;d<=31;d++)if(dow(D(Y,12,d))===0)hf=D(Y,12,d);push(hf||D(Y,12,30),'The Holy Family','Christmas');
+ push(D(Y,12,31),'Mary, Mother of God: Vigil Mass','Christmas',{suf:'-vigil'});
  push(D(Y+1,1,1),'Mary, Mother of God','Christmas');
  const ep=sunOnOrAfter(D(Y+1,1,2));push(ep,'The Epiphany of the Lord','Christmas');
  const bap=ep.getUTCDate()>=7?add(ep,1):add(ep,7);push(bap,'The Baptism of the Lord','Christmas');
@@ -389,7 +390,11 @@ if(jumpPending){tab='Selections';yearSel=nextDay.ly}
 {let ly=0;$('main').addEventListener('scroll',()=>{touch();const m=$('main'),y=m.scrollTop,bar=m.querySelector('.bar');if(!bar||!matchMedia('(max-width:600px)').matches){ly=y;return}if(Date.now()<noHide||(document.activeElement&&document.activeElement.id==='q')){ly=y;bar.classList.remove('hid');return}if(y>ly+6&&y>bar.offsetHeight)bar.classList.add('hid');else if(y<ly-6||y<=bar.offsetHeight)bar.classList.remove('hid');if(Math.abs(y-ly)>6)ly=y},{passive:true})}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(newSession())startSession();lastTouch=0;touch()}else{lastTouch=0;touch()}});
-function renderSel(){CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
+// one-off (30 Dec 2026): songs typed into 1 Jan 2027 belong to the new 31 Dec Vigil day; move them once, keep a copy on this device
+let migBusy=false;async function migVigil(){const A='2027-01-01',B='2026-12-31-vigil';if(migBusy||!loaded.s||!canEdit||!db)return;try{if(localStorage.getItem('ss-mig-vigil'))return}catch(e){return}
+ const a=SEL.get(A);if(!a||SEL.has(B)){try{localStorage.setItem('ss-mig-vigil','skip')}catch(e){}return}migBusy=true;
+ try{localStorage.setItem('ss-mig-vigil-backup',JSON.stringify(a));await saveSel(B,{...a});await saveSel(A,{});localStorage.setItem('ss-mig-vigil','done');toast('Moved your 1 Jan songs to the 31 Dec Vigil Mass.')}catch(e){toast('Could not move the 1 Jan songs: '+(e.message||e.code))}migBusy=false}
+function renderSel(){setTimeout(migVigil,0);CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
  const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
  const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
 const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDay(l).dm+(l.slice(0,4)!==k.slice(0,4)?' '+l.slice(2,4):''):''};
