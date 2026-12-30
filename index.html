@@ -88,6 +88,16 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-w
 .season i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:12px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--rule);border-left:5px solid var(--c,#999)}
 .day.next{background:color-mix(in srgb,var(--red) 7%,var(--bg))}
+/* collapsed days: date, name, Next and status only; tap the row to open or close */
+.day .hd{cursor:pointer;-webkit-tap-highlight-color:transparent}.day.ed .hd{cursor:default}
+.day.cl{padding-top:8px;padding-bottom:8px}.day.cl .nm{margin-bottom:0}
+.day .nm .tl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cv{display:inline-block;width:.9em;color:var(--mute);font-size:12px;transition:transform .15s;flex:none}.day:not(.cl) .cv{transform:rotate(90deg)}
+.st{font-weight:600;font-size:12.5px;padding:1px 8px;border-radius:10px;white-space:nowrap}.st.none{color:var(--mute);border:1px dashed var(--rule)}.st.inc{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.st{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}.st .mi{font-weight:400}
+.sm-only{display:none}.day.cl .d b{display:inline;margin-right:6px}.day.cl .d .nx{display:inline;margin:0 0 0 8px}
+.nx{color:var(--red);font-weight:600;display:table;margin-top:2px}.nx::before{content:'● ';font-size:10px;vertical-align:1px}
+.day.cl .nb{display:none}
 .day .d{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
 .day .d b{display:block;color:var(--ink);font-size:16px}
 .day .nm{font-weight:700;margin-bottom:6px}
@@ -96,7 +106,23 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-w
 .picks select,.picks input{min-height:40px;font-size:15px;padding:6px 8px}
 .picks .off select{opacity:.6}
 .nowarn{font-size:12.5px;color:var(--warn)}
-@media(max-width:560px){.day{grid-template-columns:1fr}.day .d b{display:inline;margin-right:6px}}
+@media(max-width:560px){.day{grid-template-columns:1fr;gap:2px 14px}.day .d b{display:inline;margin-right:6px}.day .nx{display:inline;margin:0 0 0 8px}.sm-only{display:inline;margin-left:4px}.lg-only{display:none}}
+/* phone: one-line header, slimmer tabs, and the Selections bar hides while you scroll down and comes back when you scroll up */
+@media(max-width:600px){
+ header{flex-wrap:nowrap;gap:10px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+ header h1{font-size:18px;white-space:nowrap;flex:none}
+ .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px)}.chips::-webkit-scrollbar{display:none}
+ .chip{font-size:12.5px;padding:3px 9px;flex:none;display:inline-flex;align-items:center;column-gap:.3em}.chip .dot{margin-right:2px}button.chip{min-height:30px}
+ #cloudTxt,.chip .lg,#jump .lg{display:none}#cloudChip .dot{margin-right:0}
+ nav.tabs button{min-height:40px;padding:0 14px;font-size:14.5px}
+ .bar{padding:8px max(12px,env(safe-area-inset-left));gap:6px 8px;transition:transform .2s ease}
+ .bar.hid{transform:translateY(-110%)}
+ .bar h2{display:none}
+ .bar select{min-height:38px;padding:4px 8px;font-size:15px}
+ .bar .count{font-size:13px;flex:1 1 auto;white-space:nowrap}
+ .bar .search{flex:1 1 calc(100% - 8em);max-width:none;min-height:40px;padding:6px 10px;order:5}
+ .bar #jump{min-height:40px;padding:0 12px;order:6}
+}
 .xl{margin:10px max(16px,env(safe-area-inset-left));padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);font-size:14.5px;display:grid;gap:8px}
 .xl .actions{margin-top:0}
 .xl code{font-size:13px;overflow-wrap:anywhere}
@@ -120,7 +146,7 @@ fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;di
   <span class="chip" id="cloudChip"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Connecting…</span></span>
   <button class="chip" id="authChip" type="button">Sign in to edit</button>
   <button class="chip" id="chkChip" type="button" hidden>⚠ <span id="chkN">0</span> to check</button>
-  <button class="chip" id="xlChip" type="button"><span class="dot" id="xlDot"></span><span id="xlTxt">Sheet: checking…</span></button>
+  <button class="chip" id="xlChip" type="button"><span class="dot" id="xlDot"></span><span id="xlTxt">Sheet<span class="lg">: checking…</span></span></button>
  </div>
 </header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Sheets"></nav>
@@ -196,7 +222,7 @@ const today=iso(new Date(Date.now()+36e5));
 const curLY=(()=>{const y=+today.slice(0,4);return today>=iso(sunOnOrAfter(D(y,11,27)))?y:y-1})();
 const YEARS=Array.from({length:Math.max(2,curLY+2-2025)},(_,i)=>2025+i).map(Y=>({Y,cyc:'ABC'[(Y-2022)%3],days:litYear(Y)}));
 const ALLDAYS=YEARS.flatMap(y=>y.days.map(d=>({...d,ly:y.Y})));
-const nextDay=ALLDAYS.find(d=>d.date>=today);
+let nextDay=ALLDAYS.find(d=>d.date>=today);
 yearSel=nextDay?nextDay.ly:curLY;
 function sungCell(us){if(!us.length)return'<span class="sd" title="Not sung yet"></span><span class="hint">not yet</span>';const last=us[us.length-1],days=(Date.parse(today)-Date.parse(last))/864e5,c=days<=61?'g':days<=122?'y':'',d=new Date(last+'T12:00:00Z'),txt=d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+(last.slice(0,4)!==today.slice(0,4)?", '"+last.slice(2,4):'');return`<span class="sd ${c}" title="${c==='g'?'Sung in the last 2 months':c==='y'?'Sung in the last 4 months':'Not sung in 4 months'}"></span>${txt} <span class="hint">· ${us.length}×</span>`}
 const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -342,6 +368,27 @@ function songText(k){const s=SEL.get(k);if(!s)return'';const L=labels();return P
 function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;if(x.h)m['h:'+x.h.toLowerCase()]=x;const si=s[p.f+'_i'];if(si&&si!=='none')m['i:'+si]=x}}return m}
 function ed0(){if(!selEdit.size)return'';const M=hymnMemo(),ts=[...new Set(Object.values(M).map(x=>x.t))].sort(),info=x=>[x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '),hs=Object.keys(M).filter(q=>q.startsWith('h:')).map(q=>M[q]).sort((a,b)=>a.h.localeCompare(b.h,undefined,{numeric:true}));
  return`<datalist id="hnlist">${hs.map(x=>`<option value="${esc(x.h)}" label="${esc(x.t)}">`).join('')}</datalist><datalist id="hlist">${ts.map(t=>{const x=M['t:'+t.toLowerCase()];return`<option value="${esc(t)}"${x&&info(x)?` label="${esc(info(x))}"`:''}>`}).join('')}</datalist>`}
+/* ---------- collapsed days, and a fresh session opens at the Next day ---------- */
+const OPEN=new Set();let jumpPending=false;
+// the main parts of the Mass; Gloria only on days that have it. A Skipped part counts as decided.
+const MAJOR=[['Entrance',['entrance','entrance2']],['Kyrie',['kyrie']],['Gloria',['gloria']],['Offertory',['offertory','consecration']],['Sanctus',['sanctus']],['Agnus',['agnus']],['Communion',['communion','communion2']],['Recessional',['recessional']]];
+function dayStatus(d,s){if(!PARTS.some(p=>hasP(s,p)))return'<span class="st none">Nothing chosen yet</span>';
+ const miss=MAJOR.filter(([n,fs])=>!(n==='Gloria'&&!d.gloria)&&!fs.some(f=>hasP(s,PARTS.find(p=>p.f===f))||s[f+'_s']==='Yes')).map(x=>x[0]);
+ return miss.length?`<span class="st inc" title="No ${esc(miss.join(', '))}">Incomplete<span class="mi"> · no ${esc(miss.join(', '))}</span></span>`:''}
+// open a day, show it just under the Selections bar
+function goDay(k){const d=ALLDAYS.find(x=>x.key===k);if(!d)return;OPEN.add(k);if(tab!=='Selections'||yearSel!==d.ly||q){tab='Selections';yearSel=d.ly;q='';try{localStorage.setItem('mo-tab',tab)}catch(e){}renderTabs()}render();
+ const m=$('main'),el=$('d-'+k);if(!el)return;const bar=m.querySelector('.bar');bar&&bar.classList.remove('hid');noHide=Date.now()+600;m.scrollTop+=el.getBoundingClientRect().top-m.getBoundingClientRect().top-(bar?bar.offsetHeight:0)}
+// a session ends after 30 minutes without a tap, key or scroll; the next visit starts collapsed, at the Next day
+const IDLE=30*6e4;let noHide=0;let lastTouch=0;
+function touch(){const n=Date.now();if(n-lastTouch<15e3)return;lastTouch=n;try{localStorage.setItem('ss-active',String(n))}catch(e){}}
+function newSession(){const t=+(localStorage.getItem('ss-active')||0);return Date.now()-t>IDLE}
+function startSession(){const t=iso(new Date(Date.now()+36e5));nextDay=ALLDAYS.find(d=>d.date>=t);if(selEdit.size||$('back').classList.contains('open')||location.hash.includes('fill='))return;OPEN.clear();q='';if(nextDay){tab='Selections';yearSel=nextDay.ly;try{localStorage.setItem('mo-tab',tab)}catch(e){}jumpPending=true;if(loaded.s){renderTabs();render()}}}
+if(newSession())jumpPending=!!nextDay&&!location.hash.includes('fill=');
+if(jumpPending){tab='Selections';yearSel=nextDay.ly}
+// phone: slide the Selections bar away while scrolling down, back on scrolling up
+{let ly=0;$('main').addEventListener('scroll',()=>{touch();const m=$('main'),y=m.scrollTop,bar=m.querySelector('.bar');if(!bar||!matchMedia('(max-width:600px)').matches){ly=y;return}if(Date.now()<noHide||(document.activeElement&&document.activeElement.id==='q')){ly=y;bar.classList.remove('hid');return}if(y>ly+6&&y>bar.offsetHeight)bar.classList.add('hid');else if(y<ly-6||y<=bar.offsetHeight)bar.classList.remove('hid');if(Math.abs(y-ly)>6)ly=y},{passive:true})}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(newSession())startSession();lastTouch=0;touch()}else{lastTouch=0;touch()}});
 function renderSel(){CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
  const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
  const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
@@ -364,14 +411,17 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
     if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="${ac(p.f+'_n')}" data-f="${p.f}_n" value="${esc(s[p.f+'_n'])}" placeholder="${esc(tuneHint(s,p))}" aria-label="${p.label} tune name"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"><input class="${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Artist'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'artist'}"></div>${rw(p)}`;
     const v=s[p.f],o=v&&ORD.get(v);return`${lab}<select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used">${skl}${rw(p)}`};
   const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-themes">Themes</label><textarea class="nt" rows="2" id="s-${esc(d.key)}-themes" data-f="themes" placeholder="One per line, e.g. The Annunciation">${esc(s.themes)}</textarea><label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
-  html+=`<div class="day${nextDay&&d.key===nextDay.key?' next':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d"><b>${f.dm}</b>${f.wd} ${f.y}${nextDay&&d.key===nextDay.key?'<br><span style="color:var(--red);font-weight:600">Next</span>':''}</div><div><div class="nm"><span>${esc(d.name)}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${ed?form:view}</div></div>`}
- $('main').innerHTML=`${ed0()}${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month, date or song" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next Sunday</button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
+  const isN=nextDay&&d.key===nextDay.key,open=ed||OPEN.has(d.key)||(qq&&days.length<=3),st=dayStatus(d,s);
+  html+=`<div class="day${isN?' next':''}${open?'':' cl'}${ed?' ed':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d hd"><b>${f.dm}</b>${f.wd} ${f.y}${isN?'<span class="nx">Next</span>':''}${st?'<span class="sm-only"> '+st+'</span>':''}</div><div><div class="nm hd"><span class="tl"><span class="cv" aria-hidden="true">▶</span><span>${esc(d.name)}</span>${st?'<span class="lg-only">'+st+'</span>':''}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${open?(ed?form:view):''}</div></div>`}
+ $('main').innerHTML=`${ed0()}${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month, date or song" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next<span class="lg"> Sunday</span></button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
  $('yr').onchange=e=>{yearSel=+e.target.value;render()};
  const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
- $('jump')?.addEventListener('click',()=>$('d-'+nextDay.key)?.scrollIntoView({block:'start'}));
+ $('jump')?.addEventListener('click',()=>goDay(nextDay.key));
+ $('main').querySelectorAll('.day .hd').forEach(h=>h.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label'))return;const el=h.closest('.day'),k=el.dataset.k;if(selEdit.has(k))return;if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);const y=$('main').scrollTop;render();$('main').scrollTop=y;touch()}));
+ if(jumpPending&&loaded.s&&nextDay){jumpPending=false;requestAnimationFrame(()=>goDay(nextDay.key))}
  $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareDay(b.dataset.share));
  $('main').querySelectorAll('[data-chk]').forEach(b=>b.onclick=openChecks);
- $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else selEdit.add(k);if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
+ $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else{selEdit.add(k);OPEN.add(k)}if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
  $('main').querySelectorAll('.day').forEach(el=>{const seen=e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f&&AUTO.delete(el.dataset.k+'|'+f))t.classList.remove('auto')};el.addEventListener('input',seen);el.addEventListener('focusout',seen)});
  $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;t._dirty=false;const cs={...(SEL.get(k)||{})};
   if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
@@ -388,9 +438,9 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
 
 /* ---------- status chips ---------- */
 function cloud(state,txt){$('cloudDot').className='dot '+state;$('cloudTxt').textContent=txt}
-function xlChip(){const m=meta;let t='Google Sheet: not synced yet',st='';
+function xlChip(){const m=meta;let t='Sheet not synced yet',st='';
  if(m&&m.at){t='Sheet synced '+ago(m.at);st=(Date.now()-Date.parse(m.at)<36e5)?'on':''}
- $('xlDot').className='dot '+st;$('xlTxt').textContent=t}
+ $('xlDot').className='dot '+st;const sp=t.indexOf(' ');$('xlTxt').innerHTML=esc(t.slice(0,sp))+'<span class="lg">'+esc(t.slice(sp))+'</span>'}
 const ago=s=>{const m=Math.round((Date.now()-Date.parse(s))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 let showXl=false;$('xlChip').onclick=()=>{showXl=!showXl;render()};
 function xlPanel(){if(!showXl)return'';const url=canEdit&&meta&&/^https:\/\/docs\.google\.com\//.test(meta.sheet||'')?meta.sheet:'';
@@ -538,7 +588,7 @@ function checkFill(){const F=readFill();if(!F||!F.length||!loaded.s)return;fillO
  const done=()=>{fillOpen=false;history.replaceState(null,'',location.pathname+location.search);close()};
  $('fillNo').onclick=done;
  $('fillIn')?.addEventListener('click',()=>window.MO_AUTH?.signIn().catch(e=>toast('Sign-in failed: '+(e.code||e.message))));
- $('fillSave')?.addEventListener('click',async()=>{try{for(const x of F)await saveSel(x.k,{...(SEL.get(x.k)||{}),...x.s});const d=ALLDAYS.find(y=>y.key===F[0].k);if(d){tab='Selections';yearSel=d.ly;renderTabs()}done();toast('Saved '+F.length+(F.length===1?' Sunday':' Sundays')+'.');setTimeout(()=>$('d-'+F[0].k)?.scrollIntoView({block:'start'}),300)}catch(e){toast('Could not save: '+(e.message||e.code))}})}
+ $('fillSave')?.addEventListener('click',async()=>{try{for(const x of F)await saveSel(x.k,{...(SEL.get(x.k)||{}),...x.s});const d=ALLDAYS.find(y=>y.key===F[0].k);if(d){tab='Selections';yearSel=d.ly;renderTabs()}done();toast('Saved '+F.length+(F.length===1?' Sunday':' Sundays')+'.');setTimeout(()=>goDay(F[0].k),300)}catch(e){toast('Could not save: '+(e.message||e.code))}})}
 window.addEventListener('hashchange',checkFill);window.addEventListener('mo-auth',()=>{if(fillOpen)checkFill()});
 function softRender(){const a=document.activeElement;if(a&&(a.tagName==='SELECT'||(a.tagName==='INPUT'&&a.id!=='q')))return setTimeout(softRender,1500);const y=$('main').scrollTop;render();$('main').scrollTop=y}
 
