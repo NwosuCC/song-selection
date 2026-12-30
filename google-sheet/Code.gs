@@ -127,6 +127,10 @@ function sync(why){
   try{
     const ss=SpreadsheetApp.getActive(),base=loadState(),B=(base&&base.ord)||{},Bs=(base&&base.sel)||{},now=new Date().toISOString();
     const ORD=listDocs('ordinaries'),SEL=listDocs('selections');
+    // a day saved under a plain date that the calendar now names differently (e.g. 2026-12-31 -> 2026-12-31-vigil):
+    // fold it into the calendar's day (the calendar day's own entries win), then remove the stray copy
+    {const DM0=dayMap(),K0=new Set(allDays().map(d=>d.key));[...SEL.keys()].forEach(k=>{const T=DM0[k.slice(0,10)];if(K0.has(k)||!T||T===k)return;const a=SEL.get(k),t=Object.assign({},SEL.get(T)||{});SELF.forEach(f=>{if(!norm(t[f])&&norm(a[f]))t[f]=a[f]});
+      setDoc('selections/'+T,Object.assign({},pick(t,SELF),{updatedAt:now,src:'sheet'}));delDoc('selections/'+k);SEL.set(T,t);SEL.delete(k);delete Bs[k]})}
     // read the part sheets
     const ex=new Map(),extra=new Map(),exSeq={},noId=[],sheetHdr={};let numDiff=false;
     OP.forEach(p=>{let sh=ss.getSheetByName(p.k);if(!sh){sh=ss.insertSheet(p.k);sh.getRange(1,1,1,HDR.length).setValues([HDR]).setFontWeight('bold');sh.setFrozenRows(1)}
@@ -153,7 +157,9 @@ function sync(why){
       let sq=useE?eS:dS;sq=sq.concat([...fin.keys()].filter(id=>inF(id)&&sq.indexOf(id)<0));seqs[p.k]=sq;if(!eqA(eS,sq))orderDiff=true;
       if(useE)sq.forEach((id,i)=>{const v=(i+1)*10;finOrd.set(id,v);if(ORD.has(id)&&ORD.get(id).order!==v)ordOps.push([id,v])});else sq.forEach(id=>{const v=ORD.has(id)?ORD.get(id).order:null;if(v!=null)finOrd.set(id,v)})});
     // selections
-        const SS=readSel(ss,fin,dbOps,seqs,finOrd),exS=SS.exS;let L0=labels(fin);
+        const SS=readSel(ss,fin,dbOps,seqs,finOrd),exS=SS.exS;
+    // a day that appears in more than one block in the sheet: the app's copy wins and the sheet gets one clean block
+    SS.dups.forEach(k=>{if(SEL.has(k)){exS.set(k,pick(SEL.get(k),SELF));Bs[k]=pick(SEL.get(k),SELF);delete SS.xRows[k]}});let L0=labels(fin);
     const KNOWN=new Set(allDays().map(d=>d.key)),finS=new Map(),sOps=[],empty=x=>!x||SELF.every(f=>!norm(x[f]));
     new Set([...exS.keys(),...SEL.keys(),...Object.keys(Bs)]).forEach(k=>{const e=exS.get(k),d=SEL.has(k)?pick(SEL.get(k),SELF):null,b=Bs[k],E=empty(e)?null:e,Dd=empty(d)?null:d;
       if(E&&Dd){const r=m3(E,Dd,b,SELF,'selection',k,k,clash);finS.set(k,r);if(!same(r,Dd,SELF))sOps.push(['set',k,r])}
@@ -219,11 +225,11 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
   const T=selSheet(ss),sh=T.sh,hdr=T.hdr,H={};hdr.forEach((h,i)=>{if(h&&H[h]==null)H[h]=i});
   const xIdx=hdr.map((h,i)=>i).filter(i=>SHDR.indexOf(hdr[i])<0||H[hdr[i]]!==i);
   const lr=sh.getLastRow(),vals=lr>1?sh.getRange(2,1,lr-1,hdr.length).getValues():[];
-  const DM=dayMap(),exS=new Map(),xCells={},xRows={},seen={},created=[];let fix=T.fix,day=null;
+  const DM=dayMap(),exS=new Map(),xCells={},xRows={},seen={},created=[];let fix=T.fix,day=null;const dups={};
   const blank=()=>{const o={};SELF.forEach(f=>o[f]='');return o};
   let L=labels(fin);
   vals.forEach(row=>{const g=h=>H[h]==null?'':row[H[h]],t=h=>cellText(g(h));
-    const iso=isoOf(g('Date'));if(iso){day=DM[iso]||iso;if(!exS.has(day))exS.set(day,blank())}
+    const iso=isoOf(g('Date'));if(iso){day=DM[iso]||iso;if(exS.has(day))dups[day]=1;else exS.set(day,blank())}
     if(!day)return;
     const pl=t('Part'),known=['Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Tune Artist'].some(h=>t(h))||isTrue(g('Skipped')),xs=xIdx.filter(i=>norm(row[i])!=='');
     if(!pl&&!known&&!xs.length)return;
@@ -251,7 +257,7 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
       fin.set(id,pick(o,OF));dbOps.push(['set',id,o]);finOrd.set(id,Math.max(0,...(seqs[p.k]||[]).map(x=>finOrd.get(x)||0))+10);seqs[p.k]=(seqs[p.k]||[]).concat([id]);created.push(id);L=labels(fin)}
     if((id||'')!==id0)fix=true;if(pl!==p.label)fix=true;
     s[p.f]=id||'';const o=id&&fin.get(id);s[p.f+'_k']=o&&key===norm(o.key)?'':key});
-  return{exS:exS,sh:sh,hdr:hdr,xCells:xCells,xRows:xRows,fix:fix||created.length>0,created:created}}
+  return{exS:exS,sh:sh,hdr:hdr,xCells:xCells,xRows:xRows,fix:fix||created.length>0||Object.keys(dups).length>0,created:created,dups:Object.keys(dups)}}
 function writeSel(T,finS,fin,L0){
   const sh=T.sh,hdr=T.hdr,H={};hdr.forEach((h,i)=>{if(h&&H[h]==null)H[h]=i});const W=hdr.length;
   const days=allDays(),byKey=new Map(days.map(d=>[d.key,d])),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
