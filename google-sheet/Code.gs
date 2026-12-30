@@ -97,6 +97,7 @@ function litYear(Y){
  let ic=D(Y,12,8);if(dow(ic)===0)ic=add(ic,1);push(ic,'Immaculate Conception of the BVM','Advent',{gloria:true,col:'var(--gold)'});
  push(D(Y,12,24),'Christmas: Vigil Mass','Christmas',{suf:'-vigil'});push(D(Y,12,25),'Christmas: the Nativity of the Lord','Christmas');
  let hf=null;for(let d=26;d<=31;d++)if(dow(D(Y,12,d))===0)hf=D(Y,12,d);push(hf||D(Y,12,30),'The Holy Family','Christmas');
+ push(D(Y,12,31),'Year End: Vigil Mass','Christmas',{suf:'-vigil'});
  push(D(Y+1,1,1),'Mary, Mother of God','Christmas');
  const ep=sunOnOrAfter(D(Y+1,1,2));push(ep,'The Epiphany of the Lord','Christmas');
  const bap=ep.getUTCDate()>=7?add(ep,1):add(ep,7);push(bap,'The Baptism of the Lord','Christmas');
@@ -153,11 +154,11 @@ function sync(why){
       if(useE)sq.forEach((id,i)=>{const v=(i+1)*10;finOrd.set(id,v);if(ORD.has(id)&&ORD.get(id).order!==v)ordOps.push([id,v])});else sq.forEach(id=>{const v=ORD.has(id)?ORD.get(id).order:null;if(v!=null)finOrd.set(id,v)})});
     // selections
         const SS=readSel(ss,fin,dbOps,seqs,finOrd),exS=SS.exS;let L0=labels(fin);
-    const finS=new Map(),sOps=[],empty=x=>!x||SELF.every(f=>!norm(x[f]));
+    const KNOWN=new Set(allDays().map(d=>d.key)),finS=new Map(),sOps=[],empty=x=>!x||SELF.every(f=>!norm(x[f]));
     new Set([...exS.keys(),...SEL.keys(),...Object.keys(Bs)]).forEach(k=>{const e=exS.get(k),d=SEL.has(k)?pick(SEL.get(k),SELF):null,b=Bs[k],E=empty(e)?null:e,Dd=empty(d)?null:d;
       if(E&&Dd){const r=m3(E,Dd,b,SELF,'selection',k,k,clash);finS.set(k,r);if(!same(r,Dd,SELF))sOps.push(['set',k,r])}
       else if(E&&!Dd){if(b&&same(E,b,SELF)){}else{finS.set(k,pick(E,SELF));sOps.push(['set',k,E])}}
-      else if(!E&&Dd){if(b&&same(Dd,b,SELF))sOps.push(['del',k]);else finS.set(k,Dd)}});
+      else if(!E&&Dd){if(b&&same(Dd,b,SELF)&&KNOWN.has(k))sOps.push(['del',k]);else finS.set(k,Dd)}});
     const sdel=sOps.filter(o=>o[0]==='del').length;
     if(SEL.size>0&&sdel>Math.max(5,SEL.size*.3)){const m='Stopped: this sync would clear '+sdel+' Sundays in the app. Check the Selections tab, then use Sync now.';setMeta(m,[]);return m}
     // write to the app
