@@ -137,6 +137,51 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-w
 .k{font-style:normal;font-size:13px;padding:1px 7px;border:1px solid var(--rule);border-radius:5px;color:var(--mute);white-space:nowrap}
 .day .nm{display:flex;gap:8px;align-items:center;justify-content:space-between}.nb{display:flex;gap:6px;flex:none}.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
 fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;display:grid;gap:8px;margin:0}fieldset.aud legend{font-size:14px;font-weight:600;padding:0 4px}.audcur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+
+/* 31 Dec 2026: tidy song lines. View: col1 Title [hymn nos] / Author, col2 Tune – Composer / Sol-fa, col3 Key */
+.vg2{display:flex;flex-direction:column}
+.vg2 .vr{display:grid;grid-template-columns:7.6em minmax(0,1.15fr) minmax(0,1fr) 4.6em;grid-template-areas:"lab ti tn ky" "lab au sf ky";column-gap:16px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);align-items:start}
+.vg2 .vr:last-child{border-bottom:0}
+.vg2 .vr>.c{grid-area:lab;color:var(--mute);font-size:13px;font-weight:600;padding-top:2px}
+.vg2 .vt{grid-area:ti;display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center;font-weight:500}
+.vg2 .va{grid-area:au;color:var(--mute);font-size:13.5px}
+.vg2 .vn{grid-area:tn;color:var(--mute);font-size:13.5px;font-style:italic}
+.vg2 .vs{grid-area:sf;font:13.5px/1.45 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.vg2 .vs.pl{font-family:inherit}
+.vg2 .vk{grid-area:ky;display:flex;flex-direction:column;align-items:flex-end;gap:4px;align-self:center}
+.vg2 .vk .k{font-size:15px;padding:2px 9px}
+.vg2 .vw{grid-column:2/-1;color:var(--mute)}
+.vg2 .vr.sk .vt,.vg2 .vr.sk .vn,.vg2 .vr.sk .vs{text-decoration:line-through;color:var(--mute)}
+.hns{display:inline-flex;flex-wrap:wrap;gap:3px}
+/* edit: the same columns, boxes with floating labels */
+.fg2{display:flex;flex-direction:column;gap:4px}
+.ent{display:grid;grid-template-columns:7.6em minmax(0,1.2fr) 9.5em minmax(0,1fr) minmax(0,.8fr) 5.2em;grid-template-areas:"lab ti hn tn co ky" "lab au au sf sf sk" "lab rw rw rw rw rw";gap:6px 8px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);align-items:center}
+.ent.o{grid-template-areas:"lab ti ti ti ti ky" "lab rw rw rw rw sk"}
+.ent.x{grid-template-columns:7.6em minmax(0,1fr);grid-template-areas:"lab ti"}
+.ent:last-child{border-bottom:0}
+.ent>.c{grid-area:lab;align-self:start;padding-top:12px;font-size:13px;color:var(--mute);font-weight:600}
+.ent .a-ti{grid-area:ti}.ent .a-hn{grid-area:hn}.ent .a-au{grid-area:au}.ent .a-tn{grid-area:tn}.ent .a-co{grid-area:co}.ent .a-sf{grid-area:sf}.ent .a-ky{grid-area:ky}.ent .a-sk{grid-area:sk;justify-self:end}.ent .rw{grid-area:rw;font-size:12.5px;color:var(--warn)}
+.ent .skl{display:flex;gap:5px;align-items:center;font-size:12.5px;color:var(--mute);font-weight:600}
+.ent .c .ea{display:flex;gap:4px;margin-top:4px}.ent .np{flex-wrap:wrap}.ent .np .ea{flex-basis:100%}
+.fl{position:relative;min-width:0}
+.fl>input,.fl>select,.fl>textarea{width:100%;min-height:46px;font-size:15px;padding:18px 9px 4px}
+.fl>textarea{padding-top:20px}
+.fl>input.sol{font:14px "JetBrains Mono",ui-monospace,monospace;padding-top:18px}
+.fl>span{position:absolute;left:10px;right:8px;top:50%;transform:translateY(-50%);font-size:14.5px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:top .12s,font-size .12s,transform .12s}
+.fl>textarea+span{top:22px}
+.fl>input:focus+span,.fl>input:not(:placeholder-shown)+span,.fl>textarea:focus+span,.fl>textarea:not(:placeholder-shown)+span,.fl>select+span{top:4px;transform:none;font-size:10.5px;font-weight:700;letter-spacing:.02em}
+.fl>input:focus+span,.fl>textarea:focus+span{color:var(--red)}
+@media(max-width:600px){
+ .vg2 .vr{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"lab ky" "ti ky" "au au" "tn tn" "sf sf";column-gap:10px;row-gap:1px}
+ .vg2 .vr>.c{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:0}
+ .vg2 .vr>:empty{display:none}
+ .vg2 .vw{grid-column:1/-1}
+ .ent{grid-template-columns:minmax(0,1fr) 7.4em 4.8em;grid-template-areas:"lab lab sk" "ti ti ky" "au hn hn" "tn co co" "sf sf sf" "rw rw rw";gap:6px}
+ .ent.o{grid-template-areas:"lab lab sk" "ti ti ky" "rw rw rw"}
+ .ent.x{grid-template-columns:minmax(0,1fr);grid-template-areas:"lab" "ti"}
+ .ent>.c{padding-top:0}
+ .ent .c .ea{display:inline-flex;margin:0 0 0 8px;vertical-align:middle}.ent .np .ea{flex-basis:auto}
+}
 </style>
 </head>
 <body>
@@ -160,7 +205,7 @@ fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;di
 const PARTS=[{k:'Entrance',f:'entrance',label:'Entrance',h:1,g:'Entrance',n:1},{k:'Entrance 2',f:'entrance2',label:'Entrance 2',h:1,g:'Entrance',n:2},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1,g:'Offertory',n:1},{k:'Consecration',f:'consecration',label:'Offertory 2',h:1,g:'Offertory',n:2},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1,g:'Communion',n:1},{k:'Communion 2',f:'communion2',label:'Communion 2',h:1,g:'Communion',n:2},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
 const OP=PARTS.filter(p=>!p.h);
 const FIELDS=['part','title','key','tunes','audio','group','artist','language','hidden'];
-const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],['group','Group'],['artist','Artist'],['language','Language']];
+const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],['group','Group'],['artist','Composer'],['language','Language']];
 const playBtn=(id,o)=>{const a=o.audio||'',u=/^https:\/\//i.test(a),m=/\.midi?$/i.test(a);return`<button type="button" class="play${cur&&cur.id===id?' on':''}" data-play="${esc(id)}" aria-label="Play audio for ${esc(o.title)}"><span class="pi"></span>${u&&!/\.(mp3|m4a|aac|ogg|oga|wav|mid|midi)([?#]|$)/i.test(a)?'Link':m?'MIDI':'Audio'}</button>`};
 const td=(c,o,id)=>c[0]==='audio'?`<td class="au" data-l="Audio">${o.audio?playBtn(id,o):''}</td>`:`<td class="${c[0]==='title'?'t':c[0]==='tunes'?'sol':''}" data-l="${c[1]}">${esc(c[0]==='tunes'?sfa(o.tunes):o[c[0]])}</td>`;
 // a selection holds, per part: the setting id (ordinaries) or the title (other parts), _k key used, _s skipped; other parts also _h hymn no., _n tune name, _t sol-fa, _a artist or cantor
@@ -174,8 +219,16 @@ const hasP=(s,p)=>p.h?['','_h','_n','_t','_a','_k','_ta'].some(x=>s[p.f+x]):!!s[
 const SUF=p=>p.h?['','_h','_n','_t','_a','_k','_s','_i','_ta']:['','_k','_s'],lineFilled=(s,p)=>SUF(p).some(x=>x!=='_i'&&s[p.f+x]);
 let UNDO=null,COPY=null;
 const kindOf=p=>p.k==='Psalm'?'psalm':p.h?'hymn':p.f; // a line copies only into a line of the same kind
-const sfa=t=>String(t??'').replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
-const unsfa=t=>String(t??'').replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
+const isPlain=t=>/^\s*plain\b/i.test(String(t??''));
+const noPlain=t=>String(t??'').replace(/^\s*plain\b[\s:.\-]*/i,'');
+/* hymn numbers: always with the book (H1 426, H2 190, CHB 435); several on one line, comma-separated; a plain number is Hymnal 1 */
+const hnList=v=>String(v??'').split(/\s*[,;\/]\s*|\s*·\s*/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([A-Za-z]{1,4}\d?)?[\s\-.]*0*(\d+\s?[A-Za-z]?)$/);if(!m)return x;const b=(m[1]||'H1').toUpperCase(),n=m[2].replace(/\s/g,'').toUpperCase();return b+' '+n});
+const hnFmt=v=>[...new Set(hnList(v))].join(', ');
+const hnChips=v=>hnList(v).map(x=>`<em class="hn" title="Hymn number">${esc(x)}</em>`).join('');
+// what a box's text is saved as
+const fval=(f,v)=>/_t$/.test(f)||f==='tunes'?(isPlain(v)?norm(v):unsfa(norm(v)).replace(/\.$/,'')):/_h$/.test(f)?hnFmt(norm(v)):norm(v);
+const sfa=t=>isPlain(t)?String(t??''):String(t??'').replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
+const unsfa=t=>isPlain(t)?String(t??''):String(t??'').replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v??'').replace(/\s+$/,'').replace(/^\s+/,'');
@@ -271,7 +324,7 @@ function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{par
   <input type="file" id="f-file" accept=".mid,.midi,audio/midi,audio/*" aria-label="Attach a MIDI or audio file">
   <input id="f-link" type="url" inputmode="url" placeholder="or paste a link: https://…" value="${esc(/^https?:/i.test(o.audio||'')?o.audio:'')}" aria-label="Audio link">
  </fieldset>
- <div class="row2"><label>Group<input id="f-group" value="${esc(o.group)}" placeholder="e.g. Missa De Angelis"></label><label>Artist<input id="f-artist" value="${esc(o.artist)}"></label></div>
+ <div class="row2"><label>Group<input id="f-group" value="${esc(o.group)}" placeholder="e.g. Missa De Angelis"></label><label>Composer<input id="f-artist" value="${esc(o.artist)}"></label></div>
  <label>Language<input id="f-language" value="${esc(o.language)}" placeholder="Blank = English" list="langs"></label>
  <datalist id="langs">${['Latin','Igbo','Yoruba','Efik','Hausa','Kikongo','Edo','Esan','Ibibio','Swahili'].map(l=>`<option value="${l}">`).join('')}</datalist>
  ${us.length?`<p class="hint">Sung on ${us.length} day${us.length>1?'s':''}: ${us.slice(-6).map(d=>fmtDay(d).dm+' '+fmtDay(d).y).join(', ')}</p>`:''}
@@ -303,7 +356,7 @@ function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},L=labels
  let t=`*${up(dt)}*\n*${up(d?d.name:k)}${d&&d.cyc?', YEAR '+d.cyc:''}*\n`;
  if(col)t+=`COLOUR: ${col}${adv&&CANDLES[+adv[1]]?' ('+CANDLES[+adv[1]]+')':''}\n`;
  const th=themesOf(s);if(th.length)t+=`\n*THEMES*\n${th.map(x=>'- '+x).join('\n')}\n`;
- const line=p=>{const v=s[p.f];if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],a=s[p.f+'_a'],k2=s[p.f+'_k'];return`${h?h+' · ':''}${v||''}${n?' ('+n+(s[p.f+'_ta']?' – '+s[p.f+'_ta']:'')+')':''}${a?' – '+a:''}${k2?' (Key '+k2+')':''}\n`+(s[p.f+'_t']?'```'+sfa(s[p.f+'_t'])+'```\n':'')}
+ const line=p=>{const v=s[p.f];if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],a=s[p.f+'_a'],k2=s[p.f+'_k'];return`${h?h+' · ':''}${v||''}${n?' ('+n+(s[p.f+'_ta']?' – '+s[p.f+'_ta']:'')+')':''}${a?' – '+a:''}${k2?' (Key '+k2+')':''}\n`+(s[p.f+'_t']?'```'+(isPlain(s[p.f+'_t'])?noPlain(s[p.f+'_t']):sfa(s[p.f+'_t']))+'```\n':'')}
   const o=ORD.get(v);if(!o)return(v.startsWith('?')?v.slice(1):'(setting removed)')+'\n';const by=o.artist||o.group,k2=s[p.f+'_k']||o.key;let r=`${o.title}${by?' – '+by:''}${k2?' (Key '+k2+')':''}\n`+(o.tunes?'```'+sfa(o.tunes)+'```\n':'');
   const a=o.audio||'';if(/^https:\/\//i.test(a))r+='Listen: '+a+'\n';else if(a.startsWith('file:')){files.push([v,a.slice(5)]);r+='Audio: '+a.slice(5)+' (attached)\n'}return r};
  const done=new Set();
@@ -365,12 +418,12 @@ function renderHidden(){const rows=[...ORD.entries()].filter(([,o])=>o.hidden===
  ${rows.length===0?'<p class="empty">Nothing is hidden.</p>':`<table class="sheet"><thead><tr><th>Part</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(([id,o])=>`<tr data-id="${esc(id)}"><td class="n" style="width:auto;text-align:left">${esc(OP.find(p=>p.k===o.part)?.label||o.part)}</td>${COLS.map(c=>td(c,o,id)).join('')}</tr>`).join('')}</tbody></table>`}`;
  $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(tr)edit(tr.dataset.id)});bindXl()}
 // nearest other Sunday (within 6 weeks either side) where this part had the same song
-function nearSame(k,p,s){const d0=Date.parse(k.slice(0,10)),id=norm(s[p.f]).toLowerCase(),hn=p.h?norm(s[p.f+'_h']).toLowerCase():'',si=p.h&&s[p.f+'_i']&&s[p.f+'_i']!=='none'?s[p.f+'_i']:'';if(!id&&!hn)return null;let best=null;
- const ps=p.h?PARTS.filter(q=>q.h):[p];for(const[k2,x]of SEL){if(k2===k)continue;const hit=ps.some(q=>x[q.f+'_s']!=='Yes'&&((id&&norm(x[q.f]).toLowerCase()===id)||(hn&&norm(x[q.f+'_h']).toLowerCase()===hn)||(si&&x[q.f+'_i']===si)));if(!hit)continue;const dd=(Date.parse(k2.slice(0,10))-d0)/864e5;if(Math.abs(dd)<=42&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={k:k2,dd}}return best}
+function nearSame(k,p,s){const d0=Date.parse(k.slice(0,10)),id=norm(s[p.f]).toLowerCase(),hn=p.h?hnList(s[p.f+'_h']).map(x=>x.toLowerCase()):[],si=p.h&&s[p.f+'_i']&&s[p.f+'_i']!=='none'?s[p.f+'_i']:'';if(!id&&!hn.length)return null;let best=null;
+ const ps=p.h?PARTS.filter(q=>q.h):[p];for(const[k2,x]of SEL){if(k2===k)continue;const hit=ps.some(q=>x[q.f+'_s']!=='Yes'&&((id&&norm(x[q.f]).toLowerCase()===id)||(hn.length&&hnList(x[q.f+'_h']).some(h=>hn.includes(h.toLowerCase())))||(si&&x[q.f+'_i']===si)));if(!hit)continue;const dd=(Date.parse(k2.slice(0,10))-d0)/864e5;if(Math.abs(dd)<=42&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={k:k2,dd}}return best}
 function lastSungBefore(k,id){let b='';for(const[k2,x]of SEL)if(k2<k&&x.agnus!==undefined&&false){}for(const[k2,x]of SEL){if(k2>=k)continue;for(const p of OP)if(x[p.f]===id&&x[p.f+'_s']!=='Yes'&&k2>b)b=k2}return b}
 const rwText=n=>{const w=Math.round(Math.abs(n.dd)/7),f=fmtDay(n.k.slice(0,10));return`Also sung ${f.dm}${n.dd<0?(w?', '+w+' week'+(w>1?'s':'')+' before':''):(w?', '+w+' week'+(w>1?'s':'')+' after':'')}`};
 function songText(k){const s=SEL.get(k);if(!s)return'';const L=labels();return PARTS.map(p=>p.h?[s[p.f],s[p.f+'_h'],s[p.f+'_n'],s[p.f+'_a']].join(' '):(L.get(s[p.f])?.l||'')).join(' | ')}
-function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;if(x.h)m['h:'+x.h.toLowerCase()]=x;const si=s[p.f+'_i'];if(si&&si!=='none')m['i:'+si]=x}}return m}
+function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;for(const h of hnList(x.h))m['h:'+h.toLowerCase()]=x;const si=s[p.f+'_i'];if(si&&si!=='none')m['i:'+si]=x}}return m}
 function ed0(){if(!selEdit.size)return'';const M=hymnMemo(),ts=[...new Set(Object.values(M).map(x=>x.t))].sort(),info=x=>[x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '),hs=Object.keys(M).filter(q=>q.startsWith('h:')).map(q=>M[q]).sort((a,b)=>a.h.localeCompare(b.h,undefined,{numeric:true}));
  return`<datalist id="hnlist">${hs.map(x=>`<option value="${esc(x.h)}" label="${esc(x.t)}">`).join('')}</datalist><datalist id="hlist">${ts.map(t=>{const x=M['t:'+t.toLowerCase()];return`<option value="${esc(t)}"${x&&info(x)?` label="${esc(info(x))}"`:''}>`}).join('')}</datalist>`}
 /* ---------- collapsed days, and a fresh session opens at the Next day ---------- */
@@ -395,37 +448,44 @@ if(jumpPending){tab='Selections';yearSel=nextDay.ly}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(newSession())startSession();lastTouch=0;touch()}else{lastTouch=0;touch()}});
 // one-off (30 Dec 2026): songs typed into 1 Jan 2027 belong to the new 31 Dec Vigil day; move them once, keep a copy on this device
+// hymn numbers saved before 31 Dec 2026 were plain ("426") or "H2-190": write them with their book ("H1 426", "H2 190"). Only the hymn no. box changes; the old values are kept on this device.
+let hnBusy=false;async function migHn(){if(hnBusy||!loaded.s||!fresh.s||!canEdit||!db)return;const todo=[];
+ for(const[k,x]of SEL){const ch={};for(const p of PARTS)if(p.h&&x[p.f+'_h']){const v=hnFmt(x[p.f+'_h']);if(v!==x[p.f+'_h'])ch[p.f+'_h']=v}if(Object.keys(ch).length)todo.push([k,ch])}
+ if(!todo.length)return;hnBusy=true;
+ try{const bk=JSON.parse(localStorage.getItem('ss-mig-hn-backup')||'{}');for(const[k,ch]of todo)for(const f in ch)if(!(k+'|'+f in bk))bk[k+'|'+f]=SEL.get(k)[f];localStorage.setItem('ss-mig-hn-backup',JSON.stringify(bk))}catch(e){}
+ try{for(const[k,ch]of todo)await saveSel(k,{...SEL.get(k),...ch})}catch(e){console.warn('hymn no. update',e)}hnBusy=false}
 let migBusy=false;async function migVigil(){const A='2027-01-01',B='2026-12-31-vigil';if(migBusy||!loaded.s||!canEdit||!db)return;
  // the old sheet script removed the 31 Dec day; put the moved songs back from this device's copy (until 1 Jan 2027)
  try{const bk=localStorage.getItem('ss-mig-vigil-backup');if(bk&&!SEL.has(B)&&today<='2027-01-01'){migBusy=true;await saveSel(B,JSON.parse(bk));toast('Put your 31 Dec Vigil songs back.');migBusy=false;return}}catch(e){migBusy=false}
  try{if(localStorage.getItem('ss-mig-vigil'))return}catch(e){return}
  const a=SEL.get(A);if(!a||SEL.has(B)){try{localStorage.setItem('ss-mig-vigil','skip')}catch(e){}return}migBusy=true;
  try{localStorage.setItem('ss-mig-vigil-backup',JSON.stringify(a));await saveSel(B,{...a});await saveSel(A,{});localStorage.setItem('ss-mig-vigil','done');toast('Moved your 1 Jan songs to the 31 Dec Vigil Mass.')}catch(e){toast('Could not move the 1 Jan songs: '+(e.message||e.code))}migBusy=false}
-function renderSel(){setTimeout(migVigil,0);if(UNDO&&!selEdit.has(UNDO.k))UNDO=null;if(COPY&&!selEdit.has(COPY.k))COPY=null;CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
+function renderSel(){setTimeout(migVigil,0);setTimeout(migHn,400);if(UNDO&&!selEdit.has(UNDO.k))UNDO=null;if(COPY&&!selEdit.has(COPY.k))COPY=null;CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
  const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
- const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
+ const short=t=>{t=isPlain(t)?noPlain(norm(t)):sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
 const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDay(l).dm+(l.slice(0,4)!==k.slice(0,4)?' '+l.slice(2,4):''):''};
  const opts=(p,val,dk)=>{const rows=byPart(p.k,ORD,true).filter(([id,o])=>o.hidden!=='Yes'||id===val);let h='<option value="">—</option>'+rows.map(([id,o])=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(L.get(id).l+(o.tunes?'  ·  '+short(o.tunes):'')+(dk?lastTxt(dk,id):''))}</option>`).join('');
   if(val&&!ORD.has(val))h+=`<option value="${esc(val)}" selected>${val.startsWith('?')?esc(val.slice(1)):'(deleted setting)'}</option>`;return h+'<option value="+new">+ New setting…</option>'};
  let sea='',html='';const picked=yr.days.filter(d=>SEL.has(d.key)).length;
  for(const d of days){if(d.season!==sea){sea=d.season;html+=`<div class="season"><i style="background:${COL[sea]}"></i>${esc(sea)}</div>`}
   const s=SEL.get(d.key)||{},f=fmtDay(d.date),ed=selEdit.has(d.key),noG=p=>p.k==='Gloria'&&!d.gloria;
-  const vrow=p=>{const v=s[p.f],sk=s[p.f+'_s']==='Yes',ks=s[p.f+'_k'];
-    if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],t=s[p.f+'_t'],a=s[p.f+'_a'];
-     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${CK.has(d.key+'|'+p.f)?'<button type="button" class="cw" data-chk title="Needs checking">⚠</button>':''}${h?`<em class="hn" title="Hymn number">${esc(h)}</em>`:''}<span>${esc(v||'')}${a?` <span class="by">${v?'– ':''}${esc(a)}</span>`:''}</span></span><span class="sol tn">${n?`<i class="tun">${esc(n)}${s[p.f+'_ta']?' – '+esc(s[p.f+'_ta']):''}</i>${t?' ':''}`:''}${esc(sfa(t||''))}</span><span class="ky">${ks?`<em class="k used" title="Key">${esc(ks)}</em>`:''}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`}
-    const o=ORD.get(v),k=ks||o?.key||'';
-    return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}${o&&o.audio?' '+playBtn(v,o):''}</span><span class="sol tn">${esc(sfa(o?.tunes||''))}</span><span class="ky">${k?`<em class="k${ks?' used':''}" title="${ks?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`};
+  const vrow=p=>{const v=s[p.f],sk=s[p.f+'_s']==='Yes',ks=s[p.f+'_k'],lab=`<span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span>`;
+    if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],t=s[p.f+'_t']||'',a=s[p.f+'_a'],ta=s[p.f+'_ta'];
+     return`<div class="vr${sk?' sk':''}">${lab}<span class="vt">${CK.has(d.key+'|'+p.f)?'<button type="button" class="cw" data-chk title="Needs checking">⚠</button>':''}<span>${esc(v||'')}</span>${h?`<span class="hns">${hnChips(h)}</span>`:''}</span><span class="va">${esc(a||'')}</span><span class="vn">${n?esc(n)+(ta?' – '+esc(ta):''):ta?esc(ta):''}</span><span class="vs${isPlain(t)?' pl':''}">${esc(isPlain(t)?noPlain(t):sfa(t))}</span><span class="vk">${ks?`<em class="k used" title="Key">${esc(ks)}</em>`:''}${sk?'<em class="skp">Skipped</em>':''}</span></div>`}
+    const o=ORD.get(v),k=ks||o?.key||'',tu=o?.tunes||'';
+    return`<div class="vr${sk?' sk':''}">${lab}<span class="vt"><span>${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}</span>${o&&o.audio?' '+playBtn(v,o):''}</span><span class="va"></span><span class="vn"></span><span class="vs${isPlain(tu)?' pl':''}">${esc(isPlain(tu)?noPlain(tu):sfa(tu))}</span><span class="vk">${k?`<em class="k${ks?' used':''}" title="${ks?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}${sk?'<em class="skp">Skipped</em>':''}</span></div>`};
   const filled=PARTS.filter(p=>hasP(s,p));const firstOf=p=>p.n&&filled.find(q=>q.g===p.g)===p;
-  const view=`<div class="vg">${themesOf(s).length?`<div class="vr"><span class="c">Themes</span><span class="w">${themesOf(s).map(esc).join(' · ')}</span></div>`:''}${filled.length?filled.map(vrow).join(''):'<div class="vr"><i class="w" style="grid-column:1/-1">Nothing chosen yet.</i></div>'}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="w">${esc(s.notes)}</span></div>`:''}</div>`;
+  const view=`<div class="vg2">${themesOf(s).length?`<div class="vr"><span class="c">Themes</span><span class="vw">${themesOf(s).map(esc).join(' · ')}</span></div>`:''}${filled.length?filled.map(vrow).join(''):'<div class="vr"><i class="vw" style="grid-column:1/-1">Nothing chosen yet.</i></div>'}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="vw">${esc(s.notes)}</span></div>`:''}</div>`;
   const rw=p=>{if(!hasP(s,p))return'';const n=nearSame(d.key,p,s);return n?`<span class="rw">⚠ ${esc(rwText(n))}</span>`:''};
   const ac=f=>AUTO.has(d.key+'|'+f)?' auto':'';
   const ea=p=>{const fl=lineFilled(s,p),me=COPY&&COPY.k===d.key&&COPY.f===p.f,a=(t,x,l)=>`<button type="button" class="${t}" data-ea="${x}" data-pf="${p.f}" aria-label="${l} ${esc(p.label)}">${l}</button>`;let b='';
     if(COPY){if(me)b=a('on','cancel','Cancel copy');else if(!fl&&COPY.kd===kindOf(p))b=a('tgt','paste','Paste here')}
     else if(UNDO&&UNDO.k===d.key&&UNDO.f===p.f&&!fl)b=a('ud','undo','Undo clear');else if(fl)b=a('','clear','Clear')+a('','copy','Copy');return b?`<span class="ea">${b}</span>`:''};
   const frow=p=>{const id=`s-${esc(d.key)}-${p.f}`,lab=`<label class="c${p.n?' np':''}" for="${id}" aria-label="${esc(p.label)}">${LH(p)}${ea(p)}${noG(p)?'<br><span class="nowarn">not sung this day</span>':''}</label>`,skl=`<label class="skl"><input type="checkbox" data-f="${p.f}_s"${s[p.f+'_s']==='Yes'?' checked':''}> Skipped</label>`;
-    if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="cmp${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Composer'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'composer'}"><input class="tnm${ac(p.f+'_n')}" data-f="${p.f}_n" autocomplete="off" value="${esc(s[p.f+'_n'])}" placeholder="${esc(tuneHint(s,p))}" aria-label="${p.label} tune name"><input class="${ac(p.f+'_ta')}" data-f="${p.f}_ta" value="${esc(s[p.f+'_ta'])}" placeholder="Tune artist" aria-label="${p.label} tune artist"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"></div>${rw(p)}`;
-    const v=s[p.f],o=v&&ORD.get(v);return`${lab}<select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used">${skl}${rw(p)}`};
-  const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-themes">Themes</label><textarea class="nt" rows="2" id="s-${esc(d.key)}-themes" data-f="themes" placeholder="One per line, e.g. The Annunciation">${esc(s.themes)}</textarea><label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
+    const fl=(cls,f,lbl,extra='')=>`<div class="fl ${cls}"><input class="${extra}${ac(f)}" data-f="${f}" value="${esc(/_t$/.test(f)?sfa(s[f]):s[f])}" placeholder=" " autocomplete="off" aria-label="${esc(p.label+' '+lbl)}"><span>${esc(lbl)}</span></div>`;
+    if(p.h)return`<div class="ent h">${lab}<div class="fl a-ti"><input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder=" " autocomplete="off"><span>Title</span></div>${fl('a-hn',p.f+'_h','Hymn no.','hno')}${fl('a-au',p.f+'_a',p.k==='Psalm'?'Cantor':'Author','cmp')}${fl('a-tn',p.f+'_n',tuneHint(s,p),'tnm')}${fl('a-co',p.f+'_ta','Composer')}${fl('a-sf',p.f+'_t','Sol-fa (start with “Plain” to type freely)','sol')}${fl('a-ky',p.f+'_k','Key','kin')}<span class="a-sk">${skl}</span>${rw(p)}</div>`;
+    const v=s[p.f],o=v&&ORD.get(v);return`<div class="ent o">${lab}<div class="fl a-ti"><select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><span>${esc(p.label)} setting</span></div><div class="fl a-ky"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder=" " aria-label="${p.label} key used"><span>${esc(o?.key?'Key (usual '+o.key+')':'Key')}</span></div><span class="a-sk">${skl}</span>${rw(p)}</div>`};
+  const form=`<div class="fg2">${PARTS.map(frow).join('')}<div class="ent x"><label class="c" for="s-${esc(d.key)}-themes">Themes</label><div class="fl a-ti"><textarea class="nt" rows="2" id="s-${esc(d.key)}-themes" data-f="themes" placeholder=" ">${esc(s.themes)}</textarea><span>Themes, one per line (e.g. The Annunciation)</span></div></div><div class="ent x"><label class="c" for="s-${esc(d.key)}-notes">Notes</label><div class="fl a-ti"><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder=" "><span>Who led, recording, anything else…</span></div></div></div>`;
   const isN=nextDay&&d.key===nextDay.key,open=ed||OPEN.has(d.key)||(qq&&days.length<=3),st=dayStatus(d,s);
   html+=`<div class="day${isN?' next':''}${open?'':' cl'}${ed?' ed':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d hd"><b>${f.dm}</b>${f.wd} ${f.y}${isN?'<span class="nx">Next</span>':''}${st?'<span class="sm-only"> '+st+'</span>':''}</div><div><div class="nm hd"><span class="tl"><span class="cv" aria-hidden="true">▶</span><span>${esc(d.name)}</span>${st?'<span class="lg-only">'+st+'</span>':''}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${open?(ed?form:view):''}</div></div>`}
  $('main').innerHTML=`${ed0()}${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month, date or song" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next<span class="lg"> Sunday</span></button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
@@ -443,9 +503,9 @@ const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDa
   if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
   if(t._picked){t._picked=false;return}
   {const lp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(lp&&cs[lp.f+'_i'])cs[lp.f+'_i']=''}
-  if(t.type==='checkbox')cs[f]=t.checked?'Yes':'';else cs[f]=t.tagName==='SELECT'?t.value:/_t$/.test(f)?unsfa(norm(t.value)).replace(/\.$/,''):norm(t.value);
-  const hp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(hp&&cs[f]){const m=hymnMemo()[(f===hp.f?'t:':'h:')+cs[f].toLowerCase()];if(m)for(const[x,y]of[['',m.t],['_h',m.h],['_n',m.n],['_t',m.sf],['_k',m.k],['_a',m.a]])if(y&&!cs[hp.f+x]){cs[hp.f+x]=y;AUTO.add(k+'|'+hp.f+x);const el2=el.querySelector(`[data-f="${hp.f+x}"]`);if(el2){el2.value=x==='_t'?sfa(y):y;el2.classList.add('auto')}}}
-  if(t.tagName==='SELECT'){const o=ORD.get(t.value),ki=el.querySelector(`[data-f="${f}_k"]`);if(ki)ki.placeholder=o?.key||'Key';
+  if(t.type==='checkbox')cs[f]=t.checked?'Yes':'';else cs[f]=t.tagName==='SELECT'?t.value:fval(f,t.value);if(/_h$/.test(f)&&t.value!==cs[f])t.value=cs[f];
+  const hp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(hp&&cs[f]){const m=hymnMemo()[f===hp.f?'t:'+cs[f].toLowerCase():'h:'+(hnList(cs[f])[0]||'').toLowerCase()];if(m)for(const[x,y]of[['',m.t],['_h',m.h],['_n',m.n],['_t',m.sf],['_k',m.k],['_a',m.a]])if(y&&!cs[hp.f+x]){cs[hp.f+x]=y;AUTO.add(k+'|'+hp.f+x);const el2=el.querySelector(`[data-f="${hp.f+x}"]`);if(el2){el2.value=x==='_t'?sfa(y):y;el2.classList.add('auto')}}}
+  if(t.tagName==='SELECT'){const o=ORD.get(t.value),ki=el.querySelector(`[data-f="${f}_k"]`);if(ki&&ki.nextElementSibling)ki.nextElementSibling.textContent=o?.key?'Key (usual '+o.key+')':'Key';
    // the key last used for this setting on another day, else its usual key
    if(o&&!cs[f+'_k']){const last=[...SEL.keys()].sort().reverse().find(k2=>k2!==k&&SEL.get(k2)[f]===t.value&&SEL.get(k2)[f+'_k']),kv=last?SEL.get(last)[f+'_k']:o.key||'';if(kv){cs[f+'_k']=kv;AUTO.add(k+'|'+f+'_k');if(ki){ki.value=kv;ki.classList.add('auto')}}}}
   const pp=PARTS.find(p=>f===p.f||f===p.f+'_h'),nn=pp&&nearSame(k,pp,cs);
@@ -487,7 +547,7 @@ const SOLF='#f-tunes, input.sol[data-f$="_t"]';
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(SOLF)){t._sv=t.value;t._sa=null;t._dirty=false}});
 // Safari skips the change event when the last edit was made by this aid, so the box would not save: send it ourselves on leaving
 document.addEventListener('focusout',e=>{const t=e.target;if(t._dirty&&t.matches&&t.matches('.day input.sol')){t._dirty=false;t.dispatchEvent(new Event('change',{bubbles:true}))}});
-document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(SOLF)||e.isComposing)return;
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(SOLF)||e.isComposing)return;if(isPlain(t.value)){t._sv=t.value;t._sa=null;t._dot=null;return}
  const pv=t._sv??'',nv=t.value,c=t.selectionStart,a=t._sa,put=(v,pos,auto)=>{t.value=v;t.setSelectionRange(pos,pos);t._sv=v;t._sa=auto;t._dirty=true;t.dispatchEvent(new Event('sfa-aid',{bubbles:true}))};
  const dot=t._dot;t._sa=null;t._sv=nv;t._dot=null;
  if(c==null||t.selectionEnd!==c)return;
@@ -522,13 +582,13 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
   return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null)}});
 // auto-save on leaving a box: if what it shows differs from what is saved, save it (covers browsers that skip "change")
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.matches||!t.matches('.day [data-f]')||t.type==='checkbox'||t.tagName==='SELECT')return;const el=t.closest('.day'),k=el&&el.dataset.k,f=t.dataset.f;if(!k||!f)return;
- setTimeout(()=>{if(!t.isConnected||t._picked)return;const sv=(SEL.get(k)||{})[f]||'',v=/_t$/.test(f)?unsfa(norm(t.value)).replace(/\.$/,''):norm(t.value);if(v!==sv)t.dispatchEvent(new Event('change',{bubbles:true}))},60)});
+ setTimeout(()=>{if(!t.isConnected||t._picked)return;const sv=(SEL.get(k)||{})[f]||'',v=fval(f,t.value);if(v!==sv)t.dispatchEvent(new Event('change',{bubbles:true}))},60)});
 /* ---------- songs from the books (songs.json, made from the compendium by tools/songs_json.py) ---------- */
 let SONGS=null,POSS=[],MERGED={},SBUILT='',CHK={dismissed:{}},CK=new Set();const SBY=new Map();
 const nt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 async function loadSongs(){try{const j=await(await fetch('songs.json')).json();SONGS=j.songs;POSS=j.possible||[];MERGED=j.merged||{};SBUILT=j.built||'';for(const x of SONGS){x._t=nt(x.t);x._a=[x.t,...(x.o||[])].map(nt);x._n=nt([x.t,...(x.o||[]),x.f||''].join(' '));SBY.set(x.i,x)}if(!$('back').classList.contains('open'))softRender();checkChip()}catch(e){console.warn('songs.json',e)}}
 const songOf=i=>SBY.get(MERGED[i]||i);
-const songNo=x=>x.h1?x.h1[0]:x.h2?'H2-'+x.h2[0].replace(/^0+/,''):''; // Hymnal 1 numbers are written plain, Hymnal 2 as H2-190
+const songNo=x=>hnFmt([...(x.h1||[]).map(n=>'H1 '+n),...(x.h2||[]).map(n=>'H2 '+n),...String(x.c||'').split(/\s*,\s*/).filter(Boolean).map(n=>'CHB '+n)].join(', ')); // Hymnal 1 numbers are written plain, Hymnal 2 as H2-190
 const songRef=x=>[x.h1&&'H1 '+x.h1.join(', '),x.h2&&'H2 '+x.h2.map(v=>v.replace(/^0+/,'')).join(', '),x.c&&'CHB '+x.c,x.s&&'Choir list'].filter(Boolean).join(' · ');
 const dupOf=x=>POSS.filter(m=>m.a===x.i||m.b===x.i).map(m=>songOf(m.a===x.i?m.b:m.a)).filter(Boolean);
 function byNumber(q,plainIsH1){const m=nt(q).match(/^(h1|h2|chb)?\s*0*(\d+\s?[a-z]?)$/);if(!m)return null;const z=m[2].replace(/\s/g,'').toUpperCase(),eq=v=>String(v).toUpperCase().replace(/^0+/,'')===z,out=[];
@@ -541,7 +601,7 @@ const sameTitle=(x,t)=>t&&x._a.some(a=>a===t||(t.length>=8&&(a.startsWith(t)||t.
 // which book song a Sunday's line is: the saved link, else its hymn no. and title
 function linkOf(s,p){if(!SONGS)return{};const i=s[p.f+'_i'];if(i==='none')return{none:1};if(i){const x=songOf(i);return x?{x}:{err:'gone',cands:[]}}
  const t=nt(s[p.f]),hn=norm(s[p.f+'_h']);
- if(hn){const bn=byNumber(hn,true);if(bn&&bn.length){const ok=bn.filter(x=>sameTitle(x,t));if(ok.length===1||(!t&&bn.length===1))return{x:ok[0]||bn[0]};return{err:'mismatch',bn,cands:[...bn,...SONGS.filter(x=>sameTitle(x,t)).slice(0,4)]}}}
+ if(hn){const bn=[...new Set(hnList(hn).flatMap(h=>byNumber(h,true)||[]))];if(bn&&bn.length){const ok=bn.filter(x=>sameTitle(x,t));if(ok.length===1||(!t&&bn.length===1))return{x:ok[0]||bn[0]};return{err:'mismatch',bn,cands:[...bn,...SONGS.filter(x=>sameTitle(x,t)).slice(0,4)]}}}
  if(!t)return{err:'nofound',cands:[]};
  const ex=SONGS.filter(x=>x._a.includes(t));if(ex.length===1&&!hn)return{x:ex[0]};if(ex.length>1)return{err:'many',cands:ex};
  const lo=SONGS.filter(x=>sameTitle(x,t));if(lo.length===1&&!hn)return{x:lo[0]};return{err:'nofound',cands:lo.length?lo.slice(0,6):searchSongs(s[p.f]).slice(0,4)}}
@@ -579,9 +639,9 @@ function applyMemo(cs,k,p,me){const v={'':me.t,'_h':me.h,'_n':me.n,'_t':me.sf,'_
 const SGOFF=new Set(JSON.parse(localStorage.getItem('ss-sgoff')||'[]'));const sgOff=key=>{if(SGOFF.has(key))return;SGOFF.add(key);try{localStorage.setItem('ss-sgoff',JSON.stringify([...SGOFF].slice(-500)))}catch(e){}};
 const SG=document.createElement('div');SG.id='sugg';SG.setAttribute('role','listbox');document.body.appendChild(SG);let sgIn=null,sgL=[],sgOn=-1;
 const sgPart=inp=>{const f=inp.dataset.f||'';return PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'))};
-function sgShow(inp){const p=sgPart(inp),q=inp.value.trim(),dk=inp.closest('.day')?.dataset.k;if(!p||!q||p.k==='Psalm'||inp._sgHid||SGOFF.has(dk+'|'+inp.dataset.f)){sgHide();return}sgIn=inp;
+function sgShow(inp){const p=sgPart(inp),q=(inp.matches('.hno')?inp.value.split(',').pop():inp.value).trim(),dk=inp.closest('.day')?.dataset.k;if(!p||!q||p.k==='Psalm'||inp._sgHid||SGOFF.has(dk+'|'+inp.dataset.f)){sgHide();return}sgIn=inp;
  const M=hymnMemo(),books=searchSongs(q),n=nt(q),seenT=new Set(books.flatMap(x=>x._a));
- const mine=Object.entries(M).filter(([k,x])=>k.startsWith('t:')&&!seenT.has(nt(x.t))&&(nt(x.t).includes(n)||nt(x.h)===n)).slice(0,6).map(([,x])=>({me:x}));
+ const mine=Object.entries(M).filter(([k,x])=>k.startsWith('t:')&&!seenT.has(nt(x.t))&&(nt(x.t).includes(n)||hnList(x.h).some(h=>nt(h)===n||nt(h)==='h1 '+n))).slice(0,6).map(([,x])=>({me:x}));
  const lastSung=x=>{let b='';for(const[k2,s2]of SEL)if(PARTS.some(pp=>pp.h&&s2[pp.f+'_i']===x.i&&s2[pp.f+'_s']!=='Yes')&&k2>b)b=k2;return b};
  sgL=[...books.map(x=>({x})),...mine];if(!sgL.length){sgHide();return}sgOn=-1;SG.dataset.mode='';
  const up=false,off='<div class="sgi sgx" role="option" data-i="-1">(x) Hide suggestions</div>';
@@ -598,7 +658,7 @@ function sgHide(){SG.classList.remove('open');SG.dataset.mode='';sgIn=null;sgL=[
 async function sgPick(i){const inp=sgIn;if(i<0&&inp){inp._sgHid=true;sgHide();return}const o=sgL[i];if(!o||!inp)return;const el=inp.closest('.day'),k=el.dataset.k,p=sgPart(inp),cs={...(SEL.get(k)||{})};
  const v=o.x?applySong(cs,k,p,o.x):applyMemo(cs,k,p,o.me);sgHide();
  for(const suf in v){const e2=el.querySelector(`[data-f="${p.f+suf}"]`);if(!e2)continue;e2.value=suf==='_t'?sfa(cs[p.f+suf]):cs[p.f+suf];e2._picked=true;e2.classList.toggle('auto',AUTO.has(k+'|'+p.f+suf))}
- {const e3=el.querySelector(`[data-f="${p.f}_n"]`);if(e3)e3.placeholder=tuneHint(cs,p)}
+ {const e3=el.querySelector(`[data-f="${p.f}_n"]`);if(e3&&e3.nextElementSibling)e3.nextElementSibling.textContent=tuneHint(cs,p)}
  const nn=nearSame(k,p,cs);try{await saveSel(k,cs);toast(nn?'Saved. Heads-up: '+rwText(nn).replace(/^Also/,'also')+'.':'Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}
 const sgFor=t=>t&&t.matches&&t.matches('.day input.ht, .day input.hno');
 document.addEventListener('input',e=>{e.target._picked=false;if(sgFor(e.target))sgShow(e.target);else if(tnFor(e.target))tnShow(e.target)});

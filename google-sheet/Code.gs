@@ -11,9 +11,11 @@ const PARTS = [{k:'Entrance',f:'entrance',label:'Entrance',h:1},{k:'Entrance 2',
 const OP = PARTS.filter(p=>!p.h);
 const OF = ['part','title','key','tunes','audio','group','artist','language','hidden'];
 const SELF = ['notes','themes',...PARTS.reduce((a,p)=>a.concat(p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i',p.f+'_ta']:[p.f,p.f+'_k',p.f+'_s']),[])];
-const HDR = ['#','Title','Key','Tunes','Audio','Group','Artist','Language','Hidden','ID'];
+const HDR = ['#','Title','Key','Tunes','Audio','Group','Composer','Language','Hidden','ID'];
 // Song ID links a hymn row to its song in the compendium (set by the app; 'none' = not in the books)
-const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Artist','ID','Song ID','Tune Artist'];
+const SHDR = ['Year','Date','Season','Sunday','Part','Hymn','Title','Key','Tune','Sol-fa','Skipped','Author','ID','Song ID','Composer'];
+// renamed 31 Dec 2026: a column under its old name is renamed in place, so nothing in it is lost
+const renHdr=(hdr,from,to)=>{const i=hdr.indexOf(from);if(i<0||hdr.indexOf(to)>=0)return false;hdr[i]=to;return true};
 // Entrance, Offertory and Communion have two song lines. The second Offertory line (field 'consecration') may be a Consecration song; both names are read.
 const OFF2 = ['offertory 2','offertory ii','2nd offertory','second offertory','offertory hymn 2','offertory song 2'];
 const PL = p=>p.label;
@@ -63,8 +65,12 @@ function delDoc(p){req('delete','/'+p)}
 
 /* ---------- helpers (same rules as the app) ---------- */
 const norm=v=>String(v==null?'':v).trim();
-const sfa=t=>String(t==null?'':t).replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
-const unsfa=t=>String(t==null?'':t).replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
+// sol-fa starting with "Plain" is typed freely and kept as it is
+const isPlain=t=>/^\s*plain\b/i.test(String(t==null?'':t));
+// hymn numbers always carry their book: "426" -> "H1 426", "H2-190" -> "H2 190"; several are comma-separated
+const hnFmt=v=>{const out=[];String(v==null?'':v).split(/\s*[,;\/]\s*|\s*·\s*/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const m=x.match(/^([A-Za-z]{1,4}\d?)?[\s\-.]*0*(\d+\s?[A-Za-z]?)$/);const y=m?(m[1]||'H1').toUpperCase()+' '+m[2].replace(/\s/g,'').toUpperCase():x;if(out.indexOf(y)<0)out.push(y)});return out.join(', ')};
+const sfa=t=>isPlain(t)?String(t):String(t==null?'':t).replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
+const unsfa=t=>isPlain(t)?String(t):String(t==null?'':t).replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
 const same=(a,b,fs)=>fs.every(f=>norm(a&&a[f])===norm(b&&b[f]));
 const pick=(o,fs)=>{const r={};fs.forEach(f=>r[f]=norm(o&&o[f]));return r};
 function m3(e,d,b,fs,kind,id,title,out){const r={};fs.forEach(f=>{const E=norm(e[f]),Dv=norm(d[f]),Bv=b?norm(b[f]):null;if(E===Dv)r[f]=Dv;else if(Bv!==null&&E===Bv)r[f]=Dv;else if(Bv!==null&&Dv===Bv)r[f]=E;else{r[f]=Dv;out.push({at:new Date().toISOString(),kind:kind,id:id,title:title,field:f,sheet:E,app:Dv,kept:'app'})}});return r}
@@ -134,10 +140,10 @@ function sync(why){
     // read the part sheets
     const ex=new Map(),extra=new Map(),exSeq={},noId=[],sheetHdr={};let numDiff=false;
     OP.forEach(p=>{let sh=ss.getSheetByName(p.k);if(!sh){sh=ss.insertSheet(p.k);sh.getRange(1,1,1,HDR.length).setValues([HDR]).setFontWeight('bold');sh.setFrozenRows(1)}
-      const vals=sh.getDataRange().getValues(),hdr=vals[0].map(norm);HDR.forEach(h=>{if(hdr.indexOf(h)<0)hdr.push(h)});sheetHdr[p.k]=hdr;
+      const vals=sh.getDataRange().getValues(),hdr=vals[0].map(norm);renHdr(hdr,'Artist','Composer');HDR.forEach(h=>{if(hdr.indexOf(h)<0)hdr.push(h)});sheetHdr[p.k]=hdr;
       const H={};hdr.forEach((h,i)=>H[h]=i);exSeq[p.k]=[];let nth=0;
       for(let r=1;r<vals.length;r++){const row=vals[r],g=h=>H[h]!=null&&H[h]<row.length?norm(row[H[h]]):'';const title=g('Title');if(!title)continue;nth++;if(g('#')!==String(nth))numDiff=true;
-        const o={part:p.k,title:title,key:g('Key'),tunes:unsfa(g('Tunes')),audio:readAudio(g('Audio')),group:g('Group'),artist:g('Artist'),language:g('Language'),hidden:/^(y|yes|true|1|x)$/i.test(g('Hidden'))?'Yes':''},id=g('ID');
+        const o={part:p.k,title:title,key:g('Key'),tunes:unsfa(g('Tunes')),audio:readAudio(g('Audio')),group:g('Group'),artist:g('Composer'),language:g('Language'),hidden:/^(y|yes|true|1|x)$/i.test(g('Hidden'))?'Yes':''},id=g('ID');
         const keep={};hdr.forEach((h,i)=>{if(HDR.indexOf(h)<0)keep[h]=i<row.length?row[i]:''});
         if(id&&!ex.has(id)){ex.set(id,o);extra.set(id,keep);exSeq[p.k].push({id:id})}else{const hold={id:null};exSeq[p.k].push(hold);noId.push([o,keep,hold])}}});
     const used=new Set(ex.keys()),MF=OF.filter(f=>f!=='hidden');
@@ -192,7 +198,7 @@ function setMeta(msg,clash){let prev=[];try{const m=req('get','/meta/sync');prev
 
 function writeSheets(ss,fin,extra,seqs,sheetHdr){
   OP.forEach(p=>{const sh=ss.getSheetByName(p.k),hdr=sheetHdr[p.k],rows=seqs[p.k].map(id=>[id,fin.get(id)]);
-    const out=rows.map(([id,o],i)=>{const k=extra.get(id)||{};return hdr.map(h=>h==='#'?i+1:h==='Title'?o.title:h==='Key'?o.key:h==='Tunes'?sfa(o.tunes):h==='Audio'?writeAudio(o.audio):h==='Group'?o.group:h==='Artist'?o.artist:h==='Language'?o.language:h==='Hidden'?(o.hidden==='Yes'?'Yes':''):h==='ID'?id:(k[h]!=null?k[h]:''))});
+    const out=rows.map(([id,o],i)=>{const k=extra.get(id)||{};return hdr.map(h=>h==='#'?i+1:h==='Title'?o.title:h==='Key'?o.key:h==='Tunes'?sfa(o.tunes):h==='Audio'?writeAudio(o.audio):h==='Group'?o.group:h==='Composer'?o.artist:h==='Language'?o.language:h==='Hidden'?(o.hidden==='Yes'?'Yes':''):h==='ID'?id:(k[h]!=null?k[h]:''))});
     sh.getRange(1,1,1,hdr.length).setValues([hdr]).setFontWeight('bold');
     const last=Math.max(sh.getLastRow(),rows.length+1);if(last>1)sh.getRange(2,1,last-1,hdr.length).clearContent().setBackground(null).setFontColor(null).setFontStyle(null);
     if(out.length){hdr.forEach((h,c)=>{if(h!=='#')sh.getRange(2,c+1,out.length,1).setNumberFormat('@')});sh.getRange(2,1,out.length,hdr.length).setValues(out);rows.forEach(([,o],i)=>{if(o.hidden==='Yes')sh.getRange(i+2,1,1,hdr.length).setBackground(GREY).setFontColor('#8a8a8a').setFontStyle('italic')})}
@@ -217,7 +223,8 @@ function selSheet(ss){let sh=ss.getSheetByName('Selections');
   if(!sh)sh=ss.insertSheet('Selections');
   let lc=Math.max(1,sh.getLastColumn()),hdr=sh.getRange(1,1,1,lc).getValues()[0].map(norm),fix=false;
   if(hdr.every(h=>!h)){hdr=SHDR.slice();fix=true}
-  else{if(hdr.indexOf('Sol-fa')<0){const t=hdr.indexOf('Tune');if(t>=0){sh.insertColumnAfter(t+1);hdr.splice(t+1,0,'Sol-fa');fix=true}}
+  else{if(renHdr(hdr,'Artist','Author'))fix=true;if(renHdr(hdr,'Tune Artist','Composer'))fix=true;
+    if(hdr.indexOf('Sol-fa')<0){const t=hdr.indexOf('Tune');if(t>=0){sh.insertColumnAfter(t+1);hdr.splice(t+1,0,'Sol-fa');fix=true}}
     SHDR.forEach(h=>{if(hdr.indexOf(h)<0){hdr.push(h);fix=true}})}
   if(fix)sh.getRange(1,1,1,hdr.length).setValues([hdr]);
   return{sh:sh,hdr:hdr,fix:fix}}
@@ -231,7 +238,7 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
   vals.forEach(row=>{const g=h=>H[h]==null?'':row[H[h]],t=h=>cellText(g(h));
     const iso=isoOf(g('Date'));if(iso){day=DM[iso]||iso;if(exS.has(day))dups[day]=1;else exS.set(day,blank())}
     if(!day)return;
-    const pl=t('Part'),known=['Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Tune Artist'].some(h=>t(h))||isTrue(g('Skipped')),xs=xIdx.filter(i=>norm(row[i])!=='');
+    const pl=t('Part'),known=['Hymn','Title','Key','Tune','Sol-fa','Author','ID','Composer'].some(h=>t(h))||isTrue(g('Skipped')),xs=xIdx.filter(i=>norm(row[i])!=='');
     if(!pl&&!known&&!xs.length)return;
     const s=exS.get(day),P=partOf(pl,fin);
     const keepX=k=>{if(xs.length){xCells[day+'|'+k]={};xs.forEach(i=>xCells[day+'|'+k][i]=row[i])}};
@@ -242,9 +249,9 @@ function readSel(ss,fin,dbOps,seqs,finOrd){
     let title=t('Title'),sol=t('Sol-fa');if(/^\|/.test(title)){if(!sol)sol=title;title='';fix=true}
     title=title.replace(/^\((.*)\)$/,'$1').trim();
     s[p.f+'_s']=isTrue(g('Skipped'))?'Yes':'';
-    if(p.h){s[p.f]=title;s[p.f+'_h']=t('Hymn');s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Artist');s[p.f+'_k']=t('Key');s[p.f+'_i']=t('Song ID');s[p.f+'_ta']=t('Tune Artist');if(pl!==PL(p,s))fix=true;return}
+    if(p.h){s[p.f]=title;s[p.f+'_h']=hnFmt(t('Hymn'));s[p.f+'_n']=t('Tune');s[p.f+'_t']=unsfa(sol);s[p.f+'_a']=t('Author');s[p.f+'_k']=t('Key');s[p.f+'_i']=t('Song ID');s[p.f+'_ta']=t('Composer');if(pl!==PL(p,s))fix=true;return}
     // a setting from the library
-    const key=t('Key'),artist=t('Artist'),id0=t('ID'),inP=[...fin.entries()].filter(([,o])=>o.part===p.k);
+    const key=t('Key'),artist=t('Composer')||t('Author'),id0=t('ID'),inP=[...fin.entries()].filter(([,o])=>o.part===p.k);
     let id=null;const o0=id0&&fin.get(id0);
     if(o0&&o0.part===p.k&&(!title||title===o0.title||(L.get(id0)||{}).l===title))id=id0;
     if(!id&&title){const hit=inP.find(([k])=>(L.get(k)||{}).l===title);if(hit)id=hit[0]}
@@ -269,8 +276,8 @@ function writeSel(T,finS,fin,L0){
     const mk=(part,f)=>{const r=new Array(W).fill('');r[H['Part']]=part;const x=T.xCells[k+'|'+f]||{};for(const i in x)r[i]=x[i];return r};
     if(s.themes)rows.push([(()=>{const r=mk('Themes','themes');r[H['Title']]=s.themes;return r})(),'n']);
     (tmpl?PARTS:PARTS.filter(p=>hasP(s,p))).forEach(p=>{const r=mk(PL(p,s),p.f),set=(h,v)=>{r[H[h]]=v==null?'':v};set('Skipped',s[p.f+'_s']==='Yes');
-      if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Artist',s[p.f+'_a']);set('Song ID',s[p.f+'_i']);set('Tune Artist',s[p.f+'_ta'])}
-      else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Artist',o?(o.artist||o.group):'');set('ID',o?id:'')}
+      if(p.h){set('Hymn',s[p.f+'_h']);set('Title',s[p.f]);set('Key',s[p.f+'_k']);set('Tune',s[p.f+'_n']);set('Sol-fa',sfa(s[p.f+'_t']));set('Author',s[p.f+'_a']);set('Song ID',s[p.f+'_i']);set('Composer',s[p.f+'_ta'])}
+      else{const id=s[p.f],o=id&&fin.get(id);set('Title',o?o.title:(id&&id.indexOf('?')===0?id.slice(1):id?'(deleted setting)':''));set('Key',s[p.f+'_k']||(o&&o.key)||'');set('Sol-fa',o?sfa(o.tunes):'');set('Composer',o?(o.artist||o.group):'');set('ID',o?id:'')}
       rows.push([r,'p',p])});
     if(s.notes)rows.push([(()=>{const r=mk('Notes','notes');r[H['Title']]=s.notes;return r})(),'n']);
     (T.xRows[k]||[]).forEach(x=>{const r=new Array(W).fill('');x.forEach((v,i)=>{if(i<W)r[i]=v});rows.push([r,'x'])});
@@ -281,7 +288,7 @@ function writeSel(T,finS,fin,L0){
   const last=Math.max(sh.getLastRow(),out.length+1);
   if(last>1){const all=sh.getRange(2,1,last-1,W);all.clearContent();all.clearDataValidations();all.setFontWeight('normal')}
   if(!out.length)return;
-  const txt=['Part','Hymn','Title','Key','Tune','Sol-fa','Artist','ID','Song ID','Tune Artist','Sunday'].filter(h=>H[h]!=null);
+  const txt=['Part','Hymn','Title','Key','Tune','Sol-fa','Author','ID','Song ID','Composer','Sunday'].filter(h=>H[h]!=null);
   txt.forEach(h=>sh.getRange(2,H[h]+1,out.length,1).setNumberFormat('@'));sh.getRange(2,H['Date']+1,out.length,1).setNumberFormat('ddd d mmm yyyy');
   const cb=[];kind.forEach((k,i)=>{if(k[1]==='p')cb.push(colA(H['Skipped']+1)+(i+2))});if(cb.length)sh.getRangeList(cb).insertCheckboxes();
   sh.getRange(2,1,out.length,W).setValues(out);
