@@ -52,5 +52,11 @@ then committed. Facts about a song stay in the books; the app only reads this li
 - **Song ID:** each hymn line keeps the compendium song it is (`_i`; `none` = not in the books). The sheet holds it in a hidden Song ID column.
 - **To check:** the ⚠ chip lists Sunday songs whose number and title disagree, that fit several songs, or that aren't in the books, and pairs the books may hold twice. Resolve them there, or tap Later / Noted (kept in `meta/checks`). Same-song decisions are made in `song-catalogue.xlsx`; rebuild the compendium and remake `songs.json` afterwards.
 
+## Clear and Copy a song line
+While a day is in Edit, every filled line shows small **Clear** and **Copy** buttons beside its name.
+- **Clear** empties every box on that line (title, key, hymn no., composer, tune, tune artist, sol-fa, Skipped, Song ID). **Undo clear** stays beside the line until you type in any other box, edit a box on another day, or tap Done.
+- **Copy** shows **Paste here** on every empty line of the same kind: any hymn line takes any other hymn line; a Psalm only goes to a Psalm, and an Ordinary (Kyrie, Gloria…) only to the same Ordinary. Open Edit on another day to copy there. Filled lines can't be picked. **Cancel copy** (or Esc) stops. After pasting, the message has an Undo for a few seconds.
+- Move = Copy, then Clear.
+
 ## Sharing a Sunday
 Share builds WhatsApp text: the day and date and the Sunday with its year (in capitals), the colour (and the Advent candle), the day's Themes (a box in the Sunday form, one per line), then each part in capitals with a blank line between parts. Songs are numbered 1. and 2. only when a part has two.
