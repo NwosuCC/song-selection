@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song Selection</title>
+<meta name="theme-color" content="#8f1d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Songs">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday working tool for a choir director, used mid-practice on a phone
+   IDEA the workbook itself: a ruled grid with sheet tabs along the bottom, bound in hymnal crimson
+   PICTURE the live sheet (or the Sunday calendar), coloured by the liturgical season
+   COLOUR white sheet, crimson #8f1d2c binding, season colours (violet, gold, green, red) on Sundays
+   TYPE Libre Caslon Text for the name + Inter for everything, JetBrains Mono for sol-fa
+   LAYOUT slim header with sync state, sheet fills the screen, tabs fixed at the bottom; phone: rows become cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141113);--ink:light-dark(#1d1719,#efe8ea);--mute:light-dark(#655b5f,#aea3a7);--rule:light-dark(#e4dcde,#30292c);--head:light-dark(#f7f1f2,#1d181b);--red:light-dark(#8f1d2c,#d0566a);--band:light-dark(#8f1d2c,#3b1018);--soft:light-dark(#fbf6f6,#1a1619);--ok:light-dark(#2f6b3a,#7cc08a);--warn:light-dark(#9a5b00,#e0a24a);--violet:#6b3fa0;--gold:#c09a2c;--green:#2f7d47;--crimson:#b3202f;--rose:#d7799a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--band);color:#fff6f3;padding:10px max(16px,env(safe-area-inset-left)) 10px max(16px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;app-region:drag}
+header h1{font:700 22px/1.1 "Libre Caslon Text",Georgia,serif;margin:0;letter-spacing:-.01em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;app-region:no-drag}
+.chip{font-size:13px;padding:4px 10px;border-radius:20px;background:#ffffff22;color:#fff6f3;white-space:nowrap;border:0;font-family:inherit}
+button.chip{cursor:pointer;min-height:32px}
+.chip b{font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:1px}
+.dot.on{background:#7be08f}.dot.off{background:#f0b04a}
+main{flex:1;overflow:auto;padding-bottom:env(safe-area-inset-bottom);-webkit-overflow-scrolling:touch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(16px,env(safe-area-inset-left));position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--rule)}
+.bar h2{font-size:20px;margin:0 8px 0 0;font-weight:700}
+.bar .count{color:var(--mute);font-size:14px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--mute) 60%,transparent);border-radius:7px;padding:9px 10px;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.search{flex:1 1 12em;max-width:22em}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--red)}
+.btn.danger{background:transparent;color:var(--crimson);border-color:var(--crimson)}
+.btn:disabled{opacity:.45;cursor:default}
+table.sheet{border-collapse:collapse;width:100%;font-size:15px}
+.sheet th{background:var(--head);text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);padding:7px 10px;white-space:nowrap;z-index:2}
+.sheet td{border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);padding:8px 10px;vertical-align:top}
+.sheet td.n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;width:3em;background:var(--head)}
+.sheet tbody tr{cursor:pointer}
+.sheet tbody tr:hover td{background:color-mix(in srgb,var(--red) 6%,var(--bg))}
+.sheet tbody tr:hover td.n{background:var(--head)}
+.sol{font:14px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.t{font-weight:600}
+.mv{white-space:nowrap;width:1%}.mvb{font:700 18px Inter;min-width:44px;min-height:40px;margin:0 2px;border:1px solid var(--rule);border-radius:7px;background:var(--bg);color:var(--red);cursor:pointer}.mvb:disabled{opacity:.3;cursor:default}
+.sd{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9a9a9a;margin-right:6px;vertical-align:0}.sd.g{background:#2fa84f}.sd.y{background:#e0b020}.used{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.empty{padding:40px 16px;color:var(--mute);text-align:center}
+@media(max-width:720px){
+ .sheet thead{display:none}
+ .sheet,.sheet tbody,.sheet tr,.sheet td{display:block;width:auto}
+ .sheet tr{border-bottom:1px solid var(--rule);padding:10px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:8px}
+ .sheet td{border:0;padding:1px 0}
+ .sheet td.mv{grid-column:2;order:-1;margin-bottom:4px}
+ .sheet td.n{grid-row:span 10;background:none;text-align:left;padding-top:2px}
+ .sheet td:empty{display:none}
+ .sheet td[data-l]:not(.t):not(.n)::before{content:attr(data-l) " · ";color:var(--mute);font-size:13px}
+}
+nav.tabs{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--head);border-bottom:1px solid var(--rule);padding:0 max(8px,env(safe-area-inset-left));scroll-snap-type:x proximity;flex:none}
+nav.tabs button{flex:none;font:500 15px Inter,sans-serif;color:var(--mute);background:transparent;border:0;border-right:1px solid var(--rule);padding:0 18px;min-height:48px;cursor:pointer;scroll-snap-align:start}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--red);font-weight:700;box-shadow:inset 0 -3px 0 var(--red)}
+.sheetback{position:fixed;inset:0;background:#0007;display:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheetback.open{display:flex}
+.panel{background:var(--bg);width:min(620px,100%);max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:721px){.sheetback{align-items:center}.panel{border-radius:14px}}
+.panel h3{margin:0 0 12px;font-size:20px}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.form .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.actions .sp{flex:1}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:15px;display:none;gap:12px;align-items:center;z-index:200;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0004}
+.toast.show{display:flex}
+.toast button{background:transparent;border:0;color:var(--bg);font:700 15px Inter;text-decoration:underline;cursor:pointer;min-height:36px}
+.season{padding:14px max(16px,env(safe-area-inset-left)) 6px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.season i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;padding:12px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--rule);border-left:5px solid var(--c,#999)}
+.day.next{background:color-mix(in srgb,var(--red) 7%,var(--bg))}
+/* collapsed days: date, name, Next and status only; tap the row to open or close */
+.day .hd{cursor:pointer;-webkit-tap-highlight-color:transparent}.day.ed .hd{cursor:default}
+.day.cl{padding-top:8px;padding-bottom:8px}.day.cl .nm{margin-bottom:0}
+.day .nm .tl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cv{display:inline-block;width:.9em;color:var(--mute);font-size:12px;transition:transform .15s;flex:none}.day:not(.cl) .cv{transform:rotate(90deg)}
+.st{font-weight:600;font-size:12.5px;padding:1px 8px;border-radius:10px;white-space:nowrap}.st.none{color:var(--mute);border:1px dashed var(--rule)}.st.inc{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.st{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}.st .mi{font-weight:400}
+.sm-only{display:none}.day.cl .d b{display:inline;margin-right:6px}.day.cl .d .nx{display:inline;margin:0 0 0 8px}
+.nx{color:var(--red);font-weight:600;display:table;margin-top:2px}.nx::before{content:'● ';font-size:10px;vertical-align:1px}
+.day.cl .nb{display:none}
+.day .d{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.day .d b{display:block;color:var(--ink);font-size:16px}
+.day .nm{font-weight:700;margin-bottom:6px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:8px}
+.picks label{display:grid;gap:2px;font-size:12.5px;color:var(--mute);font-weight:600}
+.picks select,.picks input{min-height:40px;font-size:15px;padding:6px 8px}
+.picks .off select{opacity:.6}
+.nowarn{font-size:12.5px;color:var(--warn)}
+@media(max-width:560px){.day{grid-template-columns:1fr;gap:2px 14px}.day .d b{display:inline;margin-right:6px}.day .nx{display:inline;margin:0 0 0 8px}.sm-only{display:inline;margin-left:4px}.lg-only{display:none}}
+/* phone: one-line header, slimmer tabs, and the Selections bar hides while you scroll down and comes back when you scroll up */
+@media(max-width:600px){
+ header{flex-wrap:nowrap;gap:10px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+ header h1{font-size:18px;white-space:nowrap;flex:none}
+ .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px)}.chips::-webkit-scrollbar{display:none}
+ .chip{font-size:12.5px;padding:3px 9px;flex:none;display:inline-flex;align-items:center;column-gap:.3em}.chip .dot{margin-right:2px}button.chip{min-height:30px}
+ #cloudTxt,.chip .lg,#jump .lg{display:none}#cloudChip .dot{margin-right:0}
+ nav.tabs button{min-height:40px;padding:0 14px;font-size:14.5px}
+ .bar{padding:8px max(12px,env(safe-area-inset-left));gap:6px 8px;transition:transform .2s ease}
+ .bar.hid{transform:translateY(-110%)}
+ .bar h2{display:none}
+ .bar select{min-height:38px;padding:4px 8px;font-size:15px}
+ .bar .count{font-size:13px;flex:1 1 auto;white-space:nowrap}
+ .bar .search{flex:1 1 calc(100% - 8em);max-width:none;min-height:40px;padding:6px 10px;order:5}
+ .bar #jump{min-height:40px;padding:0 12px;order:6}
+}
+.xl{margin:10px max(16px,env(safe-area-inset-left));padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);font-size:14.5px;display:grid;gap:8px}
+.xl .actions{margin-top:0}
+.xl code{font-size:13px;overflow-wrap:anywhere}
+.ro #addBtn,.ro #roBtn,.ro #azBtn,.ro [data-ed],.ro .sheet tbody tr{cursor:default}.ro #addBtn,.ro #roBtn,.ro #azBtn,.ro [data-ed]{display:none}
+.log{font:12.5px/1.4 ui-monospace,monospace;color:var(--mute);max-height:9em;overflow:auto;white-space:pre-wrap}
+.play{font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border:1px solid var(--red);border-radius:18px;background:transparent;color:var(--red);cursor:pointer;white-space:nowrap}.play.on{background:var(--red);color:#fff}.play .pi::before{content:'▶ '}.play.on .pi::before{content:'■ '}
+.vg{display:grid;grid-template-columns:max-content fit-content(24em) fit-content(34em) max-content max-content minmax(0,1fr);gap:4px 14px;align-items:center}.vr{display:contents}.vr .c{grid-column:1;color:var(--mute);font-size:13px;font-weight:600}.vr .w{grid-column:2/-1;color:var(--mute);font-style:normal}.vr.off{opacity:.6}.vr .tt{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.vr .tn{color:var(--mute);font-size:13px}.vr.sk .tt,.vr.sk .tn{text-decoration:line-through;color:var(--mute)}.k.none{opacity:.55;border-style:dashed}.k.used{border-color:var(--red);color:var(--red)}.skp{font-style:normal;font-size:12.5px;color:var(--warn);font-weight:600}
+.fg{display:grid;grid-template-columns:max-content minmax(0,1fr) 5.5em max-content;gap:8px 10px;align-items:center}.fg .c{font-size:13px;color:var(--mute);font-weight:600}.fg .c .ea{display:flex;gap:4px;margin-top:3px}.fg .np{flex-wrap:wrap}.fg .np .ea{flex-basis:100%}.ea button{font:inherit;font-size:12px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;border:1px solid var(--rule);background:transparent;color:var(--red);cursor:pointer;min-height:26px}.ea button:hover{border-color:var(--red)}.ea .tgt{background:var(--red);color:#fff;border-color:var(--red)}.ea .on{background:var(--head);color:var(--ink)}.ea .ud{border-color:var(--red)}.fg input.auto{border:2px solid #f2c94c}#sugg{position:fixed;z-index:60;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px #0004;max-height:46vh;overflow:auto;display:none}#sugg.open{display:block}.sgi{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--rule);line-height:1.3}.sgi:last-child{border-bottom:0}.sgi.on,.sgi:hover{background:var(--soft)}.sgi small{display:block;color:var(--mute);font-size:12.5px}.sgi .dw{color:var(--warn)}.sgi.sgx{color:var(--mute);font-size:13.5px}.sgi.sgx small{display:inline;margin-left:4px}.sgh{padding:6px 10px;font-size:12px;color:var(--mute);background:var(--head)}button.cw{border:0;background:none;color:var(--warn);cursor:pointer;font-size:15px;padding:0 2px}.ckl{display:grid;gap:12px;margin-top:10px}.cki{border:1px solid var(--rule);border-radius:10px;padding:10px 12px}.cki p{margin:0 0 8px}.cki .ckw{font-size:12.5px;color:var(--mute);margin-bottom:4px}.cki .actions{display:flex;flex-wrap:wrap;gap:6px}.cki .btn{min-height:34px;font-size:13.5px}
+.c.np{display:flex;gap:4px;align-items:baseline}.c.np .pn{min-width:5.9em}.c.np .ln{font-weight:700;min-width:.8em}.fg select,.fg input{min-height:40px;font-size:15px;padding:6px 8px;width:100%}.fg .nt{grid-column:2/-1}.fg .rw{grid-column:2/-1;font-size:12.5px;color:var(--warn);margin-top:-4px}.fg .hx{grid-column:2/-1;display:grid;grid-template-columns:6em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin:-4px 0 6px}.fg .hx .sol{grid-column:1/-1}.fg .hx input{min-height:34px;font-size:14px}.hn{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:5px;padding:0 5px;color:var(--mute)}.vr .by{color:var(--mute)}.tun{font-family:inherit;color:var(--mute)}.skl{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.skl input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+@media(max-width:600px){.fg .c .ea{display:inline-flex;margin:0 0 0 8px;vertical-align:middle}.fg .np .ea{flex-basis:auto}.vg{grid-template-columns:minmax(0,1fr);gap:8px}.vr{display:grid;grid-template-columns:7.2em minmax(0,1fr) max-content;column-gap:8px;row-gap:1px;align-items:baseline}.vr .c{grid-row:1/4}.vr .tt{grid-column:2;grid-row:1}.vr .ky{grid-column:3;grid-row:1}.vr .tn,.vr .sk,.vr .w{grid-column:2/-1}.vr .tn:empty,.vr .sk:empty{display:none}.fg{grid-template-columns:minmax(0,1fr) 5em max-content}.fg .c{grid-column:1/-1;margin-bottom:-6px}.fg select{grid-column:1/-1}.fg .kin{grid-column:1/3}.fg .nt{grid-column:1/-1}.fg .ht{grid-column:1/-1}.fg .rw{grid-column:1/-1}.fg .hx{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fg .hx .sol{grid-column:1/-1}}
+.vw{display:grid;gap:4px}.ln{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-height:30px}.ln>span{flex:none;width:6.2em;color:var(--mute);font-size:13px;font-weight:600}.ln i{color:var(--mute);font-style:normal}.ln.off{opacity:.6}.ln b{font-weight:500}
+.k{font-style:normal;font-size:13px;padding:1px 7px;border:1px solid var(--rule);border-radius:5px;color:var(--mute);white-space:nowrap}
+.day .nm{display:flex;gap:8px;align-items:center;justify-content:space-between}.nb{display:flex;gap:6px;flex:none}.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+fieldset.aud{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;display:grid;gap:8px;margin:0}fieldset.aud legend{font-size:14px;font-weight:600;padding:0 4px}.audcur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Song Selection</h1>
+ <div class="chips">
+  <span class="chip" id="cloudChip"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Connecting…</span></span>
+  <button class="chip" id="authChip" type="button">Sign in to edit</button>
+  <button class="chip" id="chkChip" type="button" hidden>⚠ <span id="chkN">0</span> to check</button>
+  <button class="chip" id="xlChip" type="button"><span class="dot" id="xlDot"></span><span id="xlTxt">Sheet<span class="lg">: checking…</span></span></button>
+ </div>
+</header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Sheets"></nav>
+<main id="main"></main>
+<div class="sheetback" id="back"><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
+<script src="config.js"></script>
+<script type="module" src="backend.js"></script>
+<script>
+{
+const PARTS=[{k:'Entrance',f:'entrance',label:'Entrance',h:1,g:'Entrance',n:1},{k:'Entrance 2',f:'entrance2',label:'Entrance 2',h:1,g:'Entrance',n:2},{k:'Kyrie',f:'kyrie',label:'Kyrie'},{k:'Gloria',f:'gloria',label:'Gloria'},{k:'Psalm',f:'psalm',label:'Psalm',h:1},{k:'Alleluia',f:'alleluia',label:'Alleluia',h:1},{k:'Credo',f:'credo',label:'Credo'},{k:'Offertory',f:'offertory',label:'Offertory',h:1,g:'Offertory',n:1},{k:'Consecration',f:'consecration',label:'Offertory 2',h:1,g:'Offertory',n:2},{k:'Sanctus',f:'sanctus',label:'Sanctus'},{k:'Agnus',f:'agnus',label:'Agnus Dei'},{k:'Communion',f:'communion',label:'Communion',h:1,g:'Communion',n:1},{k:'Communion 2',f:'communion2',label:'Communion 2',h:1,g:'Communion',n:2},{k:'Recessional',f:'recessional',label:'Recessional',h:1}];
+const OP=PARTS.filter(p=>!p.h);
+const FIELDS=['part','title','key','tunes','audio','group','artist','language','hidden'];
+const COLS=[['title','Title'],['key','Key'],['tunes','Tunes'],['audio','Audio'],['group','Group'],['artist','Artist'],['language','Language']];
+const playBtn=(id,o)=>{const a=o.audio||'',u=/^https:\/\//i.test(a),m=/\.midi?$/i.test(a);return`<button type="button" class="play${cur&&cur.id===id?' on':''}" data-play="${esc(id)}" aria-label="Play audio for ${esc(o.title)}"><span class="pi"></span>${u&&!/\.(mp3|m4a|aac|ogg|oga|wav|mid|midi)([?#]|$)/i.test(a)?'Link':m?'MIDI':'Audio'}</button>`};
+const td=(c,o,id)=>c[0]==='audio'?`<td class="au" data-l="Audio">${o.audio?playBtn(id,o):''}</td>`:`<td class="${c[0]==='title'?'t':c[0]==='tunes'?'sol':''}" data-l="${c[1]}">${esc(c[0]==='tunes'?sfa(o.tunes):o[c[0]])}</td>`;
+// a selection holds, per part: the setting id (ordinaries) or the title (other parts), _k key used, _s skipped; other parts also _h hymn no., _n tune name, _t sol-fa, _a artist or cantor
+const SELF=['notes','themes',...PARTS.flatMap(p=>p.h?[p.f,p.f+'_h',p.f+'_n',p.f+'_t',p.f+'_a',p.f+'_k',p.f+'_s',p.f+'_i',p.f+'_ta']:[p.f,p.f+'_k',p.f+'_s'])];
+// Entrance, Offertory and Communion have two song lines; the second Offertory line (field 'consecration') may be a Consecration song
+const PL=p=>p.label;
+// on screen: the part's name once, then 1 and 2 in front of its lines
+const LH=(p,nm=p.n===1)=>p.n?`<span class="pn">${nm?p.g:''}</span><b class="ln">${p.n}</b>`:esc(p.label);
+const hasP=(s,p)=>p.h?['','_h','_n','_t','_a','_k','_ta'].some(x=>s[p.f+x]):!!s[p.f];
+/* clear / copy one song line: SUF are the boxes a line holds (the hidden Song ID goes with it) */
+const SUF=p=>p.h?['','_h','_n','_t','_a','_k','_s','_i','_ta']:['','_k','_s'],lineFilled=(s,p)=>SUF(p).some(x=>x!=='_i'&&s[p.f+x]);
+let UNDO=null,COPY=null;
+const kindOf=p=>p.k==='Psalm'?'psalm':p.h?'hymn':p.f; // a line copies only into a line of the same kind
+const sfa=t=>String(t??'').replace(/([drmfslt])''/g,'$1²').replace(/([drmfslt])'/g,'$1¹').replace(/([drmfslt]),,/g,'$1₂').replace(/([drmfslt]),/g,'$1₁');
+const unsfa=t=>String(t??'').replace(/²/g,"''").replace(/¹/g,"'").replace(/₂/g,',,').replace(/₁/g,',');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v??'').replace(/\s+$/,'').replace(/^\s+/,'');
+const ORD=new Map(),SEL=new Map();
+// fields filled in automatically on a Sunday ("day|field"), shown with a yellow border until looked at or changed
+const AUTO=new Set();
+let canEdit=false,cur=null,selEdit=new Set(),reord=false,db=null,tab='Selections',q='',yearSel=null,loaded={o:false,s:false},fresh={o:false,s:false},undo=null,meta=null;
+try{const t=localStorage.getItem('mo-tab');if(t)tab=t}catch(e){}
+
+/* ---------- liturgical calendar ---------- */
+const D=(y,m,d)=>new Date(Date.UTC(y,m-1,d));
+const add=(d,n)=>new Date(d.getTime()+n*864e5);
+const iso=d=>d.toISOString().slice(0,10);
+const dow=d=>d.getUTCDay();
+const sunOnOrAfter=d=>add(d,(7-dow(d))%7);
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return D(y,mo,da)}
+const ORDN=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th','11th','12th','13th','14th','15th','16th','17th','18th','19th','20th','21st','22nd','23rd','24th','25th','26th','27th','28th','29th','30th','31st','32nd','33rd','34th'];
+const COL={Advent:'var(--violet)',Christmas:'var(--gold)','Ordinary Time':'var(--green)',Lent:'var(--violet)','Holy Week':'var(--crimson)',Easter:'var(--gold)'};
+function litYear(Y){
+ const cyc='ABC'[((Y-2022)%3+3)%3],out=[],push=(d,name,season,o={})=>out.push({key:iso(d)+(o.suf||''),date:iso(d),name,season,cyc,gloria:o.gloria??!(season==='Advent'||season==='Lent'||season==='Holy Week'),col:o.col||COL[season]});
+ const a1=sunOnOrAfter(D(Y,11,27)),E=easter(Y+1),nextA1=sunOnOrAfter(D(Y+1,11,27)),ctk=add(nextA1,-7);
+ for(let i=0;i<4;i++)push(add(a1,7*i),ORDN[i+1]+' Sunday of Advent','Advent',{col:i===2?'var(--rose)':undefined});
+ let ic=D(Y,12,8);if(dow(ic)===0)ic=add(ic,1);push(ic,'Immaculate Conception of the BVM','Advent',{gloria:true,col:'var(--gold)'});
+ push(D(Y,12,24),'Christmas: Vigil Mass','Christmas',{suf:'-vigil'});push(D(Y,12,25),'Christmas: the Nativity of the Lord','Christmas');
+ let hf=null;for(let d=26;d<=31;d++)if(dow(D(Y,12,d))===0)hf=D(Y,12,d);push(hf||D(Y,12,30),'The Holy Family','Christmas');
+ push(D(Y,12,31),'Year End: Vigil Mass','Christmas',{suf:'-vigil'});
+ push(D(Y+1,1,1),'Mary, Mother of God','Christmas');
+ const ep=sunOnOrAfter(D(Y+1,1,2));push(ep,'The Epiphany of the Lord','Christmas');
+ const bap=ep.getUTCDate()>=7?add(ep,1):add(ep,7);push(bap,'The Baptism of the Lord','Christmas');
+ const ash=add(E,-46);let n=2;for(let d=sunOnOrAfter(add(bap,1));d<ash;d=add(d,7))pushOT(d,n++);
+ push(ash,'Ash Wednesday','Lent');
+ for(let i=1;i<=5;i++)push(add(E,-49+7*i),ORDN[i]+' Sunday of Lent','Lent',{col:i===4?'var(--rose)':undefined});
+ push(add(E,-7),'Palm Sunday of the Passion of the Lord','Holy Week');push(add(E,-3),'Holy Thursday: Mass of the Lord’s Supper','Holy Week',{gloria:true,col:'var(--gold)'});
+ push(add(E,-1),'Easter Vigil','Easter',{suf:'-vigil'});push(E,'Easter Sunday of the Resurrection','Easter');
+ for(let i=2;i<=6;i++)push(add(E,7*(i-1)),ORDN[i]+' Sunday of Easter','Easter');
+ push(add(E,42),'The Ascension of the Lord','Easter');push(add(E,49),'Pentecost Sunday','Easter',{col:'var(--crimson)'});
+ push(add(E,56),'The Most Holy Trinity','Ordinary Time',{col:'var(--gold)'});push(add(E,63),'The Body and Blood of Christ','Ordinary Time',{col:'var(--gold)'});
+ for(let d=add(E,70);d<ctk;d=add(d,7))pushOT(d,34-Math.round((ctk-d)/6048e5));
+ push(ctk,'Our Lord Jesus Christ, King of the Universe','Ordinary Time',{col:'var(--gold)'});
+ const fixed=[[8,15,'Assumption of the BVM'],[11,1,'All Saints'],[6,29,'Ss Peter and Paul'],[8,6,'The Transfiguration of the Lord'],[9,14,'The Exaltation of the Holy Cross'],[2,2,'The Presentation of the Lord'],[11,2,'All Souls']];
+ for(const[m,d,nm]of fixed){const dt=D(Y+1,m,d),k=iso(dt),hit=out.find(x=>x.key===k);
+  if(hit&&hit.season==='Ordinary Time'&&/Sunday in Ordinary/.test(hit.name)){hit.name=nm+' (replaces the '+hit.name+')';hit.gloria=true;hit.col=nm==='All Souls'?'#555':'var(--gold)'}
+  else if(!hit&&(m===8&&d===15||m===11&&d===1))push(dt,nm,'Ordinary Time',{gloria:true,col:'var(--gold)'})}
+ out.sort((a,b)=>a.key<b.key?-1:1);return out;
+ function pushOT(d,k){push(d,ORDN[k]+' Sunday in Ordinary Time','Ordinary Time')}
+}
+const today=iso(new Date(Date.now()+36e5));
+// liturgical years run Advent to Advent: show every year from 2025 up to the one after the current one
+const curLY=(()=>{const y=+today.slice(0,4);return today>=iso(sunOnOrAfter(D(y,11,27)))?y:y-1})();
+const YEARS=Array.from({length:Math.max(2,curLY+2-2025)},(_,i)=>2025+i).map(Y=>({Y,cyc:'ABC'[(Y-2022)%3],days:litYear(Y)}));
+const ALLDAYS=YEARS.flatMap(y=>y.days.map(d=>({...d,ly:y.Y})));
+let nextDay=ALLDAYS.find(d=>d.date>=today);
+yearSel=nextDay?nextDay.ly:curLY;
+function sungCell(us){if(!us.length)return'<span class="sd" title="Not sung yet"></span><span class="hint">not yet</span>';const last=us[us.length-1],days=(Date.parse(today)-Date.parse(last))/864e5,c=days<=61?'g':days<=122?'y':'',d=new Date(last+'T12:00:00Z'),txt=d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+(last.slice(0,4)!==today.slice(0,4)?", '"+last.slice(2,4):'');return`<span class="sd ${c}" title="${c==='g'?'Sung in the last 2 months':c==='y'?'Sung in the last 4 months':'Not sung in 4 months'}"></span>${txt} <span class="hint">· ${us.length}×</span>`}
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const fmtDay=s=>{const d=new Date(s+'T12:00:00Z');return{dm:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),wd:d.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'}),y:d.getUTCFullYear()}};
+
+/* ---------- helpers ---------- */
+const byPart=(p,M=ORD,all=false)=>[...M.entries()].filter(([,o])=>o.part===p&&(all||o.hidden!=='Yes')).sort((a,b)=>((a[1].order??1e9)-(b[1].order??1e9))||(a[1].title||'').localeCompare(b[1].title||'')||(a[1].artist||'').localeCompare(b[1].artist||'')||(a[1].group||'').localeCompare(b[1].group||'')||(a[1].tunes||'').localeCompare(b[1].tunes||''));
+function labels(M=ORD){const m=new Map();for(const p of OP){const rows=byPart(p.k,M,true),seen={};for(const[id,o]of rows){let l=o.title||'(untitled)';const by=o.artist||o.group;if(by)l+=' – '+by;seen[l]=(seen[l]||0)+1;m.set(id,{l,base:l,p:p.k})}
+ const cnt={};for(const[id]of rows){const x=m.get(id);if(seen[x.base]>1){cnt[x.base]=(cnt[x.base]||0)+1;x.l=x.base+' ('+cnt[x.base]+')'}}}return m}
+function usage(){const u={};for(const[k,s]of SEL)for(const p of OP){const id=s[p.f];if(id&&ORD.has(id)&&s[p.f+'_s']!=='Yes'&&k.slice(0,10)<=today){(u[id]=u[id]||[]).push(k.slice(0,10))}}for(const k in u)u[k].sort();return u}
+let tt=null;function toast(msg,fn){$('toastTxt').textContent=msg;$('toastBtn').style.display=fn?'':'none';undo=fn;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),fn?8000:3500)}
+$('toastBtn').onclick=async()=>{const f=undo;undo=null;$('toast').classList.remove('show');if(f)await f()};
+const newId=p=>p.slice(0,3).toLowerCase()+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function saveOrd(id,o){if(!db||!canEdit)return toast('Sign in to edit.');const cur=ORD.get(id),data={...o};if(data.order==null&&cur?.order!=null)data.order=cur.order;if(!cur){const os=byPart(o.part,ORD,true).map(x=>x[1].order).filter(v=>v!=null);if(os.length)data.order=Math.max(...os)+10}await db.doc('ordinaries/'+id).set({...data,updatedAt:new Date().toISOString(),src:'app'})}
+async function saveSel(key,s){if(!db||!canEdit)return toast('Sign in to edit.');const clean={};for(const f of SELF)clean[f]=s[f]||'';if(SELF.every(f=>!clean[f]))await db.doc('selections/'+key).delete();else await db.doc('selections/'+key).set({...clean,updatedAt:new Date().toISOString()})}
+
+/* ---------- render ---------- */
+function renderTabs(){const nh=[...ORD.values()].filter(o=>o.hidden==='Yes').length;$('tabs').innerHTML=`<button role="tab" type="button" data-t="Selections" aria-selected="${tab==='Selections'}">Selections</button>`+OP.map(p=>`<button role="tab" type="button" data-t="${p.k}" aria-selected="${tab===p.k}">${p.label}</button>`).join('')+`<button role="tab" type="button" data-t="Hidden" aria-selected="${tab==='Hidden'}">Hidden${nh?' ('+nh+')':''}</button>`}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;q='';try{localStorage.setItem('mo-tab',tab)}catch(er){}renderTabs();render();$('main').scrollTop=0};
+function render(){if(tab==='Selections')return renderSel();if(tab==='Hidden')return renderHidden();const p=OP.find(x=>x.k===tab)||OP[0],rows=byPart(p.k),u=usage(),qq=q.toLowerCase();
+ const vis=rows.filter(([,o])=>!qq||FIELDS.some(f=>String(o[f]||'').toLowerCase().includes(qq)));
+ $('main').innerHTML=`${xlPanel()}<div class="bar"><h2>${p.label}</h2><span class="count">${rows.length} setting${rows.length===1?'':'s'}</span><input type="search" class="search" id="q" placeholder="Search ${p.label}" aria-label="Search" value="${esc(q)}">${reord?'<button class="btn ghost" type="button" id="azBtn">Sort A–Z</button><button class="btn" type="button" id="roBtn">Done</button>':'<button class="btn ghost" type="button" id="roBtn">Reorder</button><button class="btn" type="button" id="addBtn">Add</button>'}</div>${reord?'<p class="hint" style="padding:8px max(16px,env(safe-area-inset-left));margin:0">Use the arrows to move a setting. The new order goes to Excel at the next sync.</p>':''}
+ ${!loaded.o?'<p class="empty">Loading the list…</p>':rows.length===0?'<p class="empty">No settings yet. Tap Add to put the first one in.</p>':`<table class="sheet"><thead><tr><th>#</th>${reord?'<th>Move</th>':''}${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th>Sung</th></tr></thead><tbody>${vis.map(([id,o])=>{const n=rows.findIndex(r=>r[0]===id)+1,us=u[id]||[];return`<tr data-id="${esc(id)}"><td class="n">${n}</td>${reord?`<td class="mv"><button type="button" class="mvb" data-d="-1000" aria-label="Move to top" title="Move to top"${vis[0][0]===id?' disabled':''}>⇈</button><button type="button" class="mvb" data-d="-1" aria-label="Move up"${vis[0][0]===id?' disabled':''}>↑</button><button type="button" class="mvb" data-d="1" aria-label="Move down"${vis[vis.length-1][0]===id?' disabled':''}>↓</button><button type="button" class="mvb" data-d="1000" aria-label="Move to bottom" title="Move to bottom"${vis[vis.length-1][0]===id?' disabled':''}>⇊</button></td>`:''}${COLS.map(c=>td(c,o,id)).join('')}<td class="used" data-l="Sung">${sungCell(us)}</td></tr>`}).join('')}</tbody></table>${vis.length===0?'<p class="empty">Nothing matches that search.</p>':''}`}`;
+ const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
+ $('addBtn')?.addEventListener('click',()=>edit(null,tab));$('roBtn').onclick=()=>{reord=!reord;q='';render()};$('azBtn')?.addEventListener('click',()=>reorder(tab,null,0,true));
+ $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(!tr)return;const b=e.target.closest('.mvb');if(reord){if(b&&!b.disabled)reorder(tab,tr.dataset.id,+b.dataset.d);return}edit(tr.dataset.id)});bindXl()}
+let moving=false;async function reorder(part,id,dir,az){if(!db||moving)return;moving=true;try{let all=byPart(part,ORD,true).map(x=>x[0]);
+ if(az)all=byPart(part,ORD,true).sort((a,b)=>(a[1].title||'').localeCompare(b[1].title||'')||(a[1].artist||'').localeCompare(b[1].artist||'')||(a[1].group||'').localeCompare(b[1].group||'')).map(x=>x[0]);
+ else if(Math.abs(dir)>1){all=all.filter(x=>x!==id);if(dir<0)all.unshift(id);else all.push(id)}
+ else{const vis=byPart(part).map(x=>x[0]),i=vis.indexOf(id),t=vis[i+dir];if(!t)return;all=all.filter(x=>x!==id);const j=all.indexOf(t);all.splice(dir<0?j:j+1,0,id)}
+ const ch=all.map((x,i)=>[x,(i+1)*10]).filter(([x,v])=>ORD.get(x)?.order!==v);
+ for(const[x,v]of ch)await db.doc('ordinaries/'+x).update({order:v,updatedAt:new Date().toISOString()});
+ if(az)toast('Sorted A–Z')}catch(er){toast('Could not move: '+(er.message||er.code))}finally{moving=false}}
+function edit(id,part,after){if(!canEdit)return;const o=id?{...ORD.get(id)}:{part,title:'',key:'',tunes:'',audio:'',group:'',artist:'',language:'',hidden:''},us=id?(usage()[id]||[]):[];
+ $('panel').innerHTML=`<h3>${id?'Edit setting':'New '+(OP.find(p=>p.k===o.part)?.label||'')+' setting'}</h3><form class="form" id="f">
+ <label>Title<input id="f-title" required value="${esc(o.title)}" autocomplete="off"></label>
+ <div class="row2"><label>Key<input id="f-key" value="${esc(o.key)}" placeholder="e.g. D, or Doh is G" autocomplete="off"></label><label>Part<select id="f-part">${OP.map(p=>`<option value="${p.k}"${p.k===o.part?' selected':''}>${p.label}</option>`).join('')}</select></label></div>
+ <label>Tunes <span class="hint">Sol-fa opening. Type d' for high doh (shows as d¹) and t, for low te (t₁). Space adds “ : ” (after a note or a “|”); one backspace turns it into “ | ”, a second leaves just the space. “-” adds a dot (“-.d”); “| |” closes up to “||”.</span><textarea id="f-tunes" class="sol" required>${esc(o.tunes)}</textarea><span class="sol hint" id="f-prev" aria-live="polite"></span></label>
+ <fieldset class="aud"><legend>Audio <span class="hint">a MIDI file or short recording (up to 600 KB), or a link</span></legend>
+  <div class="audcur" id="audCur"></div>
+  <input type="file" id="f-file" accept=".mid,.midi,audio/midi,audio/*" aria-label="Attach a MIDI or audio file">
+  <input id="f-link" type="url" inputmode="url" placeholder="or paste a link: https://…" value="${esc(/^https?:/i.test(o.audio||'')?o.audio:'')}" aria-label="Audio link">
+ </fieldset>
+ <div class="row2"><label>Group<input id="f-group" value="${esc(o.group)}" placeholder="e.g. Missa De Angelis"></label><label>Artist<input id="f-artist" value="${esc(o.artist)}"></label></div>
+ <label>Language<input id="f-language" value="${esc(o.language)}" placeholder="Blank = English" list="langs"></label>
+ <datalist id="langs">${['Latin','Igbo','Yoruba','Efik','Hausa','Kikongo','Edo','Esan','Ibibio','Swahili'].map(l=>`<option value="${l}">`).join('')}</datalist>
+ ${us.length?`<p class="hint">Sung on ${us.length} day${us.length>1?'s':''}: ${us.slice(-6).map(d=>fmtDay(d).dm+' '+fmtDay(d).y).join(', ')}</p>`:''}
+ <div class="actions">${id?(o.hidden==='Yes'?'<button class="btn ghost" type="button" id="hideBtn">Unhide</button>':'<button class="btn danger" type="button" id="hideBtn">Hide</button>'):''}<button class="btn ghost" type="button" id="resetBtn">Reset</button><span class="sp"></span><button class="btn ghost" type="button" id="cancel">Cancel</button><button class="btn" type="submit" id="saveBtn">Save</button></div><p class="hint" id="needs"></p></form>`;
+ $('back').classList.add('open');setTimeout(()=>$('f-title').focus(),50);
+ $('cancel').onclick=close;
+ const chk=()=>{const ok=norm($('f-title').value)&&norm($('f-tunes').value);$('saveBtn').disabled=!ok;$('needs').textContent=ok?'':'Fill in the Title and Tunes to save.';$('f-prev').textContent=sfa($('f-tunes').value)!==$('f-tunes').value?'Shows as: '+sfa($('f-tunes').value):''};
+ $('f').addEventListener('input',chk);$('f').addEventListener('sfa-aid',chk);chk();
+ $('resetBtn').onclick=()=>{for(const f of['title','key','tunes','group','artist','language','link'])$('f-'+f).value='';$('f-file').value='';aud='';showAud();chk();$('f-title').focus()};
+ let aud=o.audio||'';const showAud=()=>{const f=aud.startsWith('file:');$('audCur').innerHTML=f?`<span>Attached: <b>${esc(aud.slice(5))}</b></span>${id?playBtn(id,{...o,audio:aud}):''}<button class="btn ghost sm" type="button" id="audRm">Remove</button>`:'<span class="hint">No file attached.</span>';$('audRm')?.addEventListener('click',()=>{aud='';$('f-file').value='';showAud()})};showAud();
+ $('f-file').onchange=()=>{const fl=$('f-file').files[0];if(!fl)return;if(fl.size>600*1024){toast('That file is '+Math.round(fl.size/1024)+' KB. Keep it under 600 KB: a MIDI file, or a short low-bitrate MP3.');$('f-file').value='';return}$('f-link').value=''};
+ $('f').onsubmit=async e=>{e.preventDefault();const n={};for(const f of FIELDS)n[f]=f==='part'?$('f-part').value:f==='hidden'?(o.hidden||''):f==='audio'?'':norm($('f-'+f).value);n.tunes=unsfa(n.tunes);if(!n.title||!n.tunes)return chk();
+  const fl=$('f-file').files[0],link=norm($('f-link').value);if(link&&!/^https:\/\//i.test(link))return toast('Links need to start with https://');
+  const nid=id||newId(n.part);let up=null;
+  if(fl){const nm=uniqName(fl.name,nid);const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(fl)});up={name:nm,type:fl.type||(/\.midi?$/i.test(nm)?'audio/midi':''),size:fl.size,data:b64};n.audio='file:'+nm}
+  else if(link)n.audio=link;else n.audio=aud.startsWith('file:')?aud:'';
+  close();try{if(up){toast('Uploading '+up.name+'…');await db.doc('audio/'+nid).set({...up,updatedAt:new Date().toISOString()});AUD.delete(nid)}
+   await saveOrd(nid,n);if((o.audio||'').startsWith('file:')&&!n.audio.startsWith('file:'))await db.doc('audio/'+nid).delete().catch(()=>{});toast(id?'Saved':'Added '+n.title);if(after)after(nid)}catch(er){toast('Could not save: '+(er.message||er.code))}};
+ if(id)$('hideBtn').onclick=async()=>{const cur=ORD.get(id),r={};for(const f of FIELDS)r[f]=cur[f]||'';const was=r.hidden;r.hidden=was==='Yes'?'':'Yes';close();try{await saveOrd(id,r);toast(r.hidden?'Moved '+r.title+' to Hidden. It turns grey in the Google Sheet.':'Restored '+r.title,async()=>{r.hidden=was;await saveOrd(id,r);toast('Undone')})}catch(er){toast('Could not save: '+(er.message||er.code))}}}
+function close(){$('back').classList.remove('open');softRender()}
+/* ---------- share a Sunday ---------- */
+// liturgical colour and, in Advent, the candle of the day
+const COLNAME={'var(--violet)':'Purple','var(--gold)':'White','var(--green)':'Green','var(--crimson)':'Red','var(--rose)':'Rose'};
+const CANDLES=['',"Prophet's Candle: HOPE","Bethlehem's Candle: PEACE","Shepherd's Candle: JOY","Angel's Candle: LOVE"];
+const themesOf=s=>String(s.themes||'').split(/\s*(?:\n|;)\s*/).map(x=>x.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+function dayText(k){const d=ALLDAYS.find(x=>x.key===k),s=SEL.get(k)||{},L=labels(),files=[],up=x=>String(x||'').toUpperCase();
+ const dt=new Date(k.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+ const adv=d&&String(d.name).match(/^(\d)\w\w Sunday of Advent/),col=d&&(COLNAME[d.col]||COLNAME[COL[d.season]]);
+ let t=`*${up(dt)}*\n*${up(d?d.name:k)}${d&&d.cyc?', YEAR '+d.cyc:''}*\n`;
+ if(col)t+=`COLOUR: ${col}${adv&&CANDLES[+adv[1]]?' ('+CANDLES[+adv[1]]+')':''}\n`;
+ const th=themesOf(s);if(th.length)t+=`\n*THEMES*\n${th.map(x=>'- '+x).join('\n')}\n`;
+ const line=p=>{const v=s[p.f];if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],a=s[p.f+'_a'],k2=s[p.f+'_k'];return`${h?h+' · ':''}${v||''}${n?' ('+n+(s[p.f+'_ta']?' – '+s[p.f+'_ta']:'')+')':''}${a?' – '+a:''}${k2?' (Key '+k2+')':''}\n`+(s[p.f+'_t']?'```'+sfa(s[p.f+'_t'])+'```\n':'')}
+  const o=ORD.get(v);if(!o)return(v.startsWith('?')?v.slice(1):'(setting removed)')+'\n';const by=o.artist||o.group,k2=s[p.f+'_k']||o.key;let r=`${o.title}${by?' – '+by:''}${k2?' (Key '+k2+')':''}\n`+(o.tunes?'```'+sfa(o.tunes)+'```\n':'');
+  const a=o.audio||'';if(/^https:\/\//i.test(a))r+='Listen: '+a+'\n';else if(a.startsWith('file:')){files.push([v,a.slice(5)]);r+='Audio: '+a.slice(5)+' (attached)\n'}return r};
+ const done=new Set();
+ for(const p of PARTS){if(done.has(p))continue;const grp=p.g?PARTS.filter(q=>q.g===p.g):[p];grp.forEach(q=>done.add(q));
+  const on=grp.filter(q=>hasP(s,q)&&s[q.f+'_s']!=='Yes');if(!on.length)continue;
+  t+=`\n*${up(p.g||p.label)}*\n`+on.map((q,i)=>(on.length>1?(i+1)+'. ':'')+line(q)).join('')}
+ if(s.notes)t+='\n'+s.notes+'\n';return{text:t,files,title:d?d.name:k}}
+async function shareDay(k){const {text,files,title}=dayText(k);let fl=[];
+ $('panel').innerHTML=`<h3>Share ${esc(title)}</h3><p class="hint">Ready for WhatsApp or any chat app. Sol-fa is set in monospace.</p><pre class="sol" id="shTxt" style="white-space:pre-wrap;background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:10px;max-height:45vh;overflow:auto;font-size:13.5px">${esc(text)}</pre><p class="hint" id="shSt">${files.length?'Getting '+files.length+' audio file'+(files.length>1?'s':'')+'…':''}</p><div class="actions"><button class="btn ghost" type="button" id="shCopy">Copy text</button><span class="sp"></span><button class="btn ghost" type="button" id="shClose">Close</button><button class="btn" type="button" id="shGo"${files.length?' disabled':''}>Share</button></div>`;
+ $('back').classList.add('open');$('shClose').onclick=close;
+ $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into WhatsApp.')}catch(e){const r=document.createRange();r.selectNodeContents($('shTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Select-all done: press Copy.')}};
+ $('shGo').onclick=async()=>{const data={title,text};if(fl.length&&navigator.canShare&&navigator.canShare({files:fl}))data.files=fl;
+  if(!navigator.share){$('shCopy').click();return}
+  try{await navigator.share(data);close()}catch(e){if(e.name==='AbortError')return;if(data.files){try{await navigator.share({title,text});toast('Shared the text. This app couldn’t attach the files.');close();return}catch(e2){if(e2.name==='AbortError')return}}$('shCopy').click()}};
+ if(files.length){let n=0;for(const[id,nm]of files){try{let it=AUD.get(id);if(!it||it.src!=='file:'+nm){const sn=await db.doc('audio/'+id).get();if(!sn.exists)continue;const d=sn.data();it={src:'file:'+nm,midi:/midi|\.midi?$/i.test((d.type||'')+' '+(d.name||'')),bytes:unb64(d.data||''),type:d.type};AUD.set(id,it)}
+   fl.push(new File([it.bytes],nm,{type:it.type||(it.midi?'audio/midi':'application/octet-stream')}));n++}catch(e){}}
+  const can=navigator.canShare&&fl.length&&navigator.canShare({files:fl});if(!$('shSt'))return;
+  $('shSt').textContent=can?n+' audio file'+(n>1?'s':'')+' will be attached.':'This browser can’t attach files when sharing, so only the text goes. Members can ask you for the MIDI.';$('shGo').disabled=false}}
+/* ---------- audio ---------- */
+const AUD=new Map();
+function uniqName(nm,id){nm=String(nm).replace(/[\/\\:*?"<>|]+/g,'_').replace(/^\.+/,'').slice(-80)||'audio';const taken=new Set([...ORD.entries()].filter(([k,o])=>k!==id&&(o.audio||'').startsWith('file:')).map(([,o])=>o.audio.slice(5).toLowerCase()));if(!taken.has(nm.toLowerCase()))return nm;const m=nm.match(/^(.*?)(\.[^.]*)?$/);for(let i=2;;i++){const c=m[1]+'-'+i+(m[2]||'');if(!taken.has(c.toLowerCase()))return c}}
+const unb64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+function markPlaying(){document.querySelectorAll('[data-play]').forEach(b=>b.classList.toggle('on',!!cur&&cur.id===b.dataset.play))}
+function stopAudio(){if(cur){try{cur.stop()}catch(e){}cur=null}markPlaying()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;e.preventDefault();e.stopPropagation();play(b.dataset.play)},true);
+async function play(id){const was=cur&&cur.id;stopAudio();if(was===id)return;const o=ORD.get(id),a=o?.audio||'';if(!a)return;
+ if(/^https?:\/\//i.test(a)){if(/\.(mp3|m4a|aac|ogg|oga|wav)([?#]|$)/i.test(a)){const el=new Audio(a);cur={id,stop:()=>el.pause()};el.onended=()=>{if(cur?.id===id){cur=null;markPlaying()}};el.play().catch(()=>{cur=null;markPlaying();window.open(a,'_blank','noopener')});markPlaying();return}
+  if(!/\.midi?([?#]|$)/i.test(a)){window.open(a,'_blank','noopener');return}}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return toast('This browser can’t play audio here.');const ac=new AC();cur={id,stop:()=>ac.close()};markPlaying();
+ try{let it=AUD.get(id);if(!it||it.src!==a){if(a.startsWith('file:')){if(!db)throw new Error('not connected');toast('Loading audio…');const s=await db.doc('audio/'+id).get();if(!s.exists)throw new Error('the file isn’t in the cloud yet');const d=s.data();it={src:a,midi:/midi|\.midi?$/i.test((d.type||'')+' '+(d.name||'')),bytes:unb64(d.data||'')}}
+   else{const r=await fetch(a);it={src:a,midi:true,bytes:new Uint8Array(await r.arrayBuffer())}}AUD.set(id,it)}
+  if(cur?.id!==id||ac.state==='closed')return;await ac.resume();$('toast').classList.remove('show');
+  let dur;if(it.midi)dur=synth(ac,parseMidi(it.bytes));else{const buf=await ac.decodeAudioData(it.bytes.slice().buffer);const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();dur=buf.duration}
+  setTimeout(()=>{if(cur&&cur.id===id&&cur.ac===ac)stopAudio()},dur*1000+400);cur.ac=ac}
+ catch(er){if(cur?.id===id)stopAudio();toast('Could not play: '+(er.message||er))}}
+function parseMidi(u){let p=0;const r32=()=>((u[p++]<<24)|(u[p++]<<16)|(u[p++]<<8)|u[p++])>>>0,r16=()=>(u[p++]<<8)|u[p++],str=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(u[p++]);return s},vl=()=>{let v=0,b;do{b=u[p++];v=(v<<7)|(b&127)}while(b&128&&p<u.length);return v};
+ if(str(4)!=='MThd')throw new Error('that isn’t a MIDI file');const hl=r32();r16();const nt=r16(),div=r16();p=8+hl;const ev=[];
+ for(let t=0;t<nt&&p+8<=u.length;t++){const id=str(4),len=r32(),end=Math.min(u.length,p+len);if(id!=='MTrk'){p=end;continue}let tick=0,run=0;
+  while(p<end){tick+=vl();let st=u[p];if(st&128){p++;if(st<0xF0)run=st}else st=run;const ty=st>>4,ch=st&15;
+   if(st===0xFF){const mt=u[p++],l=vl();if(mt===0x51)ev.push({tick,r:0,tempo:(u[p]<<16)|(u[p+1]<<8)|u[p+2]});p+=l}
+   else if(st===0xF0||st===0xF7){p+=vl()}
+   else if(ty===8||ty===9){const n=u[p++],vel=u[p++],on=ty===9&&vel>0;ev.push({tick,r:on?2:1,ch,n,on,vel})}
+   else if(ty===0xC||ty===0xD)p+=1;else p+=2}
+  p=end}
+ ev.sort((a,b)=>a.tick-b.tick||a.r-b.r);const smpte=div&0x8000,tps=smpte?(256-(div>>8))*(div&255):0;
+ let us=500000,lt=0,sec=0;const notes=[],open={};
+ for(const e of ev){sec+=smpte?(e.tick-lt)/tps:(e.tick-lt)*us/1e6/div;lt=e.tick;if(e.tempo){us=e.tempo;continue}if(e.ch===9)continue;const k=e.ch*128+e.n;
+  if(e.on)(open[k]=open[k]||[]).push({n:e.n,t:sec,v:e.vel});else{const o=open[k]&&open[k].shift();if(o)notes.push({...o,d:Math.max(.06,sec-o.t)})}}
+ for(const k in open)for(const o of open[k])notes.push({...o,d:.6});if(!notes.length)throw new Error('no notes in that MIDI file');return notes.slice(0,8000)}
+function synth(ac,notes){const t0=ac.currentTime+.08,out=ac.createGain();out.gain.value=.22;const comp=ac.createDynamicsCompressor();out.connect(comp);comp.connect(ac.destination);let end=0;
+ for(const x of notes){const f=440*Math.pow(2,(x.n-69)/12),st=t0+x.t,len=x.d,pk=.25+.75*x.v/127,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(pk,st+.012);g.gain.setTargetAtTime(pk*.55,st+.012,.25);g.gain.setValueAtTime(pk*.55,st+len);g.gain.linearRampToValueAtTime(0,st+len+.09);
+  o.connect(g);g.connect(out);o.start(st);o.stop(st+len+.12);end=Math.max(end,x.t+len+.15)}return end+.1}
+$('back').onclick=e=>{if(e.target===$('back')){const p=$('panel');p.animate?.([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:220});toast('Use Save or Cancel to close the form.')}};
+
+
+function renderHidden(){const rows=[...ORD.entries()].filter(([,o])=>o.hidden==='Yes').sort((a,b)=>OP.findIndex(p=>p.k===a[1].part)-OP.findIndex(p=>p.k===b[1].part)||(a[1].title||'').localeCompare(b[1].title||''));
+ $('main').innerHTML=`${xlPanel()}<div class="bar"><h2>Hidden</h2><span class="count">${rows.length} setting${rows.length===1?'':'s'}</span></div><p class="hint" style="padding:8px max(16px,env(safe-area-inset-left));margin:0;max-width:70ch">Hidden settings are greyed out in the Google Sheet. Delete a row there to remove it for good; it then disappears from this list at the next sync. Tap a row to unhide it.</p>
+ ${rows.length===0?'<p class="empty">Nothing is hidden.</p>':`<table class="sheet"><thead><tr><th>Part</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(([id,o])=>`<tr data-id="${esc(id)}"><td class="n" style="width:auto;text-align:left">${esc(OP.find(p=>p.k===o.part)?.label||o.part)}</td>${COLS.map(c=>td(c,o,id)).join('')}</tr>`).join('')}</tbody></table>`}`;
+ $('main').querySelector('tbody')?.addEventListener('click',e=>{if(e.target.closest('[data-play]'))return;const tr=e.target.closest('tr');if(tr)edit(tr.dataset.id)});bindXl()}
+// nearest other Sunday (within 6 weeks either side) where this part had the same song
+function nearSame(k,p,s){const d0=Date.parse(k.slice(0,10)),id=norm(s[p.f]).toLowerCase(),hn=p.h?norm(s[p.f+'_h']).toLowerCase():'',si=p.h&&s[p.f+'_i']&&s[p.f+'_i']!=='none'?s[p.f+'_i']:'';if(!id&&!hn)return null;let best=null;
+ const ps=p.h?PARTS.filter(q=>q.h):[p];for(const[k2,x]of SEL){if(k2===k)continue;const hit=ps.some(q=>x[q.f+'_s']!=='Yes'&&((id&&norm(x[q.f]).toLowerCase()===id)||(hn&&norm(x[q.f+'_h']).toLowerCase()===hn)||(si&&x[q.f+'_i']===si)));if(!hit)continue;const dd=(Date.parse(k2.slice(0,10))-d0)/864e5;if(Math.abs(dd)<=42&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={k:k2,dd}}return best}
+function lastSungBefore(k,id){let b='';for(const[k2,x]of SEL)if(k2<k&&x.agnus!==undefined&&false){}for(const[k2,x]of SEL){if(k2>=k)continue;for(const p of OP)if(x[p.f]===id&&x[p.f+'_s']!=='Yes'&&k2>b)b=k2}return b}
+const rwText=n=>{const w=Math.round(Math.abs(n.dd)/7),f=fmtDay(n.k.slice(0,10));return`Also sung ${f.dm}${n.dd<0?(w?', '+w+' week'+(w>1?'s':'')+' before':''):(w?', '+w+' week'+(w>1?'s':'')+' after':'')}`};
+function songText(k){const s=SEL.get(k);if(!s)return'';const L=labels();return PARTS.map(p=>p.h?[s[p.f],s[p.f+'_h'],s[p.f+'_n'],s[p.f+'_a']].join(' '):(L.get(s[p.f])?.l||'')).join(' | ')}
+function hymnMemo(){const m={};for(const k of[...SEL.keys()].sort()){const s=SEL.get(k);for(const p of PARTS)if(p.h&&s[p.f]){const pr=m['t:'+s[p.f].toLowerCase()]||{},v=x=>s[p.f+x]||'',x={t:s[p.f],h:v('_h')||pr.h||'',n:v('_n')||pr.n||'',sf:v('_t')||pr.sf||'',k:v('_k')||pr.k||'',a:v('_a')||pr.a||''};m['t:'+x.t.toLowerCase()]=x;if(x.h)m['h:'+x.h.toLowerCase()]=x;const si=s[p.f+'_i'];if(si&&si!=='none')m['i:'+si]=x}}return m}
+function ed0(){if(!selEdit.size)return'';const M=hymnMemo(),ts=[...new Set(Object.values(M).map(x=>x.t))].sort(),info=x=>[x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '),hs=Object.keys(M).filter(q=>q.startsWith('h:')).map(q=>M[q]).sort((a,b)=>a.h.localeCompare(b.h,undefined,{numeric:true}));
+ return`<datalist id="hnlist">${hs.map(x=>`<option value="${esc(x.h)}" label="${esc(x.t)}">`).join('')}</datalist><datalist id="hlist">${ts.map(t=>{const x=M['t:'+t.toLowerCase()];return`<option value="${esc(t)}"${x&&info(x)?` label="${esc(info(x))}"`:''}>`}).join('')}</datalist>`}
+/* ---------- collapsed days, and a fresh session opens at the Next day ---------- */
+const OPEN=new Set();let jumpPending=false;
+// the main parts of the Mass; Gloria only on days that have it. A Skipped part counts as decided.
+const MAJOR=[['Entrance',['entrance','entrance2']],['Kyrie',['kyrie']],['Gloria',['gloria']],['Offertory',['offertory','consecration']],['Sanctus',['sanctus']],['Agnus',['agnus']],['Communion',['communion','communion2']],['Recessional',['recessional']]];
+function dayStatus(d,s){if(!PARTS.some(p=>hasP(s,p)))return'<span class="st none">Nothing chosen yet</span>';
+ const miss=MAJOR.filter(([n,fs])=>!(n==='Gloria'&&!d.gloria)&&!fs.some(f=>hasP(s,PARTS.find(p=>p.f===f))||s[f+'_s']==='Yes')).map(x=>x[0]);
+ return miss.length?`<span class="st inc" title="No ${esc(miss.join(', '))}">Incomplete<span class="mi"> · no ${esc(miss.join(', '))}</span></span>`:''}
+// open a day, show it just under the Selections bar
+function goDay(k){const d=ALLDAYS.find(x=>x.key===k);if(!d)return;OPEN.add(k);if(tab!=='Selections'||yearSel!==d.ly||q){tab='Selections';yearSel=d.ly;q='';try{localStorage.setItem('mo-tab',tab)}catch(e){}renderTabs()}render();
+ const m=$('main'),el=$('d-'+k);if(!el)return;const bar=m.querySelector('.bar');bar&&bar.classList.remove('hid');noHide=Date.now()+600;m.scrollTop+=el.getBoundingClientRect().top-m.getBoundingClientRect().top-(bar?bar.offsetHeight:0)}
+// a session ends after 30 minutes without a tap, key or scroll; the next visit starts collapsed, at the Next day
+const IDLE=30*6e4;let noHide=0;let lastTouch=0;
+function touch(){const n=Date.now();if(n-lastTouch<15e3)return;lastTouch=n;try{localStorage.setItem('ss-active',String(n))}catch(e){}}
+function newSession(){const t=+(localStorage.getItem('ss-active')||0);return Date.now()-t>IDLE}
+function startSession(){const t=iso(new Date(Date.now()+36e5));nextDay=ALLDAYS.find(d=>d.date>=t);if(selEdit.size||$('back').classList.contains('open')||location.hash.includes('fill='))return;OPEN.clear();q='';if(nextDay){tab='Selections';yearSel=nextDay.ly;try{localStorage.setItem('mo-tab',tab)}catch(e){}jumpPending=true;if(loaded.s){renderTabs();render()}}}
+if(newSession())jumpPending=!!nextDay&&!location.hash.includes('fill=');
+if(jumpPending){tab='Selections';yearSel=nextDay.ly}
+// phone: slide the Selections bar away while scrolling down, back on scrolling up
+{let ly=0;$('main').addEventListener('scroll',()=>{touch();const m=$('main'),y=m.scrollTop,bar=m.querySelector('.bar');if(!bar||!matchMedia('(max-width:600px)').matches){ly=y;return}if(Date.now()<noHide||(document.activeElement&&document.activeElement.id==='q')){ly=y;bar.classList.remove('hid');return}if(y>ly+6&&y>bar.offsetHeight)bar.classList.add('hid');else if(y<ly-6||y<=bar.offsetHeight)bar.classList.remove('hid');if(Math.abs(y-ly)>6)ly=y},{passive:true})}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(newSession())startSession();lastTouch=0;touch()}else{lastTouch=0;touch()}});
+// one-off (30 Dec 2026): songs typed into 1 Jan 2027 belong to the new 31 Dec Vigil day; move them once, keep a copy on this device
+let migBusy=false;async function migVigil(){const A='2027-01-01',B='2026-12-31-vigil';if(migBusy||!loaded.s||!canEdit||!db)return;
+ // the old sheet script removed the 31 Dec day; put the moved songs back from this device's copy (until 1 Jan 2027)
+ try{const bk=localStorage.getItem('ss-mig-vigil-backup');if(bk&&!SEL.has(B)&&today<='2027-01-01'){migBusy=true;await saveSel(B,JSON.parse(bk));toast('Put your 31 Dec Vigil songs back.');migBusy=false;return}}catch(e){migBusy=false}
+ try{if(localStorage.getItem('ss-mig-vigil'))return}catch(e){return}
+ const a=SEL.get(A);if(!a||SEL.has(B)){try{localStorage.setItem('ss-mig-vigil','skip')}catch(e){}return}migBusy=true;
+ try{localStorage.setItem('ss-mig-vigil-backup',JSON.stringify(a));await saveSel(B,{...a});await saveSel(A,{});localStorage.setItem('ss-mig-vigil','done');toast('Moved your 1 Jan songs to the 31 Dec Vigil Mass.')}catch(e){toast('Could not move the 1 Jan songs: '+(e.message||e.code))}migBusy=false}
+function renderSel(){setTimeout(migVigil,0);if(UNDO&&!selEdit.has(UNDO.k))UNDO=null;if(COPY&&!selEdit.has(COPY.k))COPY=null;CK=new Set(checks().filter(c=>c.k).map(c=>c.k+'|'+c.p.f));checkChip();const L=labels(),yr=YEARS.find(y=>y.Y===yearSel),qq=q.toLowerCase();
+ const days=yr.days.filter(d=>{if(!qq)return true;const f=fmtDay(d.date),dt=new Date(d.date+'T12:00:00Z'),mon=dt.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}).toLowerCase(),hay=[d.name,d.date,d.season,f.dm,f.wd,f.y,mon,f.dm+' '+f.y,songText(d.key)].join(' | ').toLowerCase();return qq.split(/\s+/).filter(Boolean).every(w=>w.length>=3&&MONTHS.some(m=>m.startsWith(w))?mon.startsWith(w):hay.includes(w))});
+ const short=t=>{t=sfa(norm(t));return t.length>49?t.slice(0,48)+'…':t};
+const lastTxt=(k,id)=>{const l=lastSungBefore(k,id);return l?'  ·  last '+fmtDay(l).dm+(l.slice(0,4)!==k.slice(0,4)?' '+l.slice(2,4):''):''};
+ const opts=(p,val,dk)=>{const rows=byPart(p.k,ORD,true).filter(([id,o])=>o.hidden!=='Yes'||id===val);let h='<option value="">—</option>'+rows.map(([id,o])=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(L.get(id).l+(o.tunes?'  ·  '+short(o.tunes):'')+(dk?lastTxt(dk,id):''))}</option>`).join('');
+  if(val&&!ORD.has(val))h+=`<option value="${esc(val)}" selected>${val.startsWith('?')?esc(val.slice(1)):'(deleted setting)'}</option>`;return h+'<option value="+new">+ New setting…</option>'};
+ let sea='',html='';const picked=yr.days.filter(d=>SEL.has(d.key)).length;
+ for(const d of days){if(d.season!==sea){sea=d.season;html+=`<div class="season"><i style="background:${COL[sea]}"></i>${esc(sea)}</div>`}
+  const s=SEL.get(d.key)||{},f=fmtDay(d.date),ed=selEdit.has(d.key),noG=p=>p.k==='Gloria'&&!d.gloria;
+  const vrow=p=>{const v=s[p.f],sk=s[p.f+'_s']==='Yes',ks=s[p.f+'_k'];
+    if(p.h){const h=s[p.f+'_h'],n=s[p.f+'_n'],t=s[p.f+'_t'],a=s[p.f+'_a'];
+     return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${CK.has(d.key+'|'+p.f)?'<button type="button" class="cw" data-chk title="Needs checking">⚠</button>':''}${h?`<em class="hn" title="Hymn number">${esc(h)}</em>`:''}<span>${esc(v||'')}${a?` <span class="by">${v?'– ':''}${esc(a)}</span>`:''}</span></span><span class="sol tn">${n?`<i class="tun">${esc(n)}${s[p.f+'_ta']?' – '+esc(s[p.f+'_ta']):''}</i>${t?' ':''}`:''}${esc(sfa(t||''))}</span><span class="ky">${ks?`<em class="k used" title="Key">${esc(ks)}</em>`:''}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`}
+    const o=ORD.get(v),k=ks||o?.key||'';
+    return`<div class="vr${sk?' sk':''}"><span class="c${p.n?' np':''}">${LH(p,firstOf(p))}</span><span class="tt">${esc(v.startsWith('?')?v.slice(1):L.get(v)?.l||'(deleted setting)')}${o&&o.audio?' '+playBtn(v,o):''}</span><span class="sol tn">${esc(sfa(o?.tunes||''))}</span><span class="ky">${k?`<em class="k${ks?' used':''}" title="${ks?'Key used this day':'Usual key'}">${esc(k)}</em>`:'<em class="k none" title="No key set">key ?</em>'}</span><span class="sk">${sk?'<em class="skp">Skipped</em>':''}</span></div>`};
+  const filled=PARTS.filter(p=>hasP(s,p));const firstOf=p=>p.n&&filled.find(q=>q.g===p.g)===p;
+  const view=`<div class="vg">${themesOf(s).length?`<div class="vr"><span class="c">Themes</span><span class="w">${themesOf(s).map(esc).join(' · ')}</span></div>`:''}${filled.length?filled.map(vrow).join(''):'<div class="vr"><i class="w" style="grid-column:1/-1">Nothing chosen yet.</i></div>'}${s.notes?`<div class="vr"><span class="c">Notes</span><span class="w">${esc(s.notes)}</span></div>`:''}</div>`;
+  const rw=p=>{if(!hasP(s,p))return'';const n=nearSame(d.key,p,s);return n?`<span class="rw">⚠ ${esc(rwText(n))}</span>`:''};
+  const ac=f=>AUTO.has(d.key+'|'+f)?' auto':'';
+  const ea=p=>{const fl=lineFilled(s,p),me=COPY&&COPY.k===d.key&&COPY.f===p.f,a=(t,x,l)=>`<button type="button" class="${t}" data-ea="${x}" data-pf="${p.f}" aria-label="${l} ${esc(p.label)}">${l}</button>`;let b='';
+    if(COPY){if(me)b=a('on','cancel','Cancel copy');else if(!fl&&COPY.kd===kindOf(p))b=a('tgt','paste','Paste here')}
+    else if(UNDO&&UNDO.k===d.key&&UNDO.f===p.f&&!fl)b=a('ud','undo','Undo clear');else if(fl)b=a('','clear','Clear')+a('','copy','Copy');return b?`<span class="ea">${b}</span>`:''};
+  const frow=p=>{const id=`s-${esc(d.key)}-${p.f}`,lab=`<label class="c${p.n?' np':''}" for="${id}" aria-label="${esc(p.label)}">${LH(p)}${ea(p)}${noG(p)?'<br><span class="nowarn">not sung this day</span>':''}</label>`,skl=`<label class="skl"><input type="checkbox" data-f="${p.f}_s"${s[p.f+'_s']==='Yes'?' checked':''}> Skipped</label>`;
+    if(p.h)return`${lab}<input id="${id}" class="ht${ac(p.f)}" data-f="${p.f}" value="${esc(s[p.f])}" placeholder="Title" autocomplete="off"><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="Key" aria-label="${p.label} key">${skl}<div class="hx"><input class="hno${ac(p.f+'_h')}" data-f="${p.f}_h" autocomplete="off" value="${esc(s[p.f+'_h'])}" placeholder="Hymn no." aria-label="${p.label} hymn number" inputmode="text"><input class="cmp${ac(p.f+'_a')}" data-f="${p.f}_a" value="${esc(s[p.f+'_a'])}" placeholder="${p.k==='Psalm'?'Cantor':'Composer'}" aria-label="${p.label} ${p.k==='Psalm'?'cantor':'composer'}"><input class="tnm${ac(p.f+'_n')}" data-f="${p.f}_n" autocomplete="off" value="${esc(s[p.f+'_n'])}" placeholder="${esc(tuneHint(s,p))}" aria-label="${p.label} tune name"><input class="${ac(p.f+'_ta')}" data-f="${p.f}_ta" value="${esc(s[p.f+'_ta'])}" placeholder="Tune artist" aria-label="${p.label} tune artist"><input class="sol${ac(p.f+'_t')}" data-f="${p.f}_t" value="${esc(sfa(s[p.f+'_t']))}" placeholder="Sol-fa (optional)" aria-label="${p.label} sol-fa"></div>${rw(p)}`;
+    const v=s[p.f],o=v&&ORD.get(v);return`${lab}<select id="${id}" data-f="${p.f}" data-p="${p.k}">${opts(p,v,d.key)}</select><input class="kin${ac(p.f+'_k')}" data-f="${p.f}_k" value="${esc(s[p.f+'_k'])}" placeholder="${esc(o?.key||'Key')}" aria-label="${p.label} key used">${skl}${rw(p)}`};
+  const form=`<div class="fg">${PARTS.map(frow).join('')}<label class="c" for="s-${esc(d.key)}-themes">Themes</label><textarea class="nt" rows="2" id="s-${esc(d.key)}-themes" data-f="themes" placeholder="One per line, e.g. The Annunciation">${esc(s.themes)}</textarea><label class="c" for="s-${esc(d.key)}-notes">Notes</label><input class="nt" id="s-${esc(d.key)}-notes" data-f="notes" value="${esc(s.notes)}" placeholder="Who led, recording, anything else…"></div>`;
+  const isN=nextDay&&d.key===nextDay.key,open=ed||OPEN.has(d.key)||(qq&&days.length<=3),st=dayStatus(d,s);
+  html+=`<div class="day${isN?' next':''}${open?'':' cl'}${ed?' ed':''}" style="--c:${d.col}" data-k="${esc(d.key)}" id="d-${esc(d.key)}"><div class="d hd"><b>${f.dm}</b>${f.wd} ${f.y}${isN?'<span class="nx">Next</span>':''}${st?'<span class="sm-only"> '+st+'</span>':''}</div><div><div class="nm hd"><span class="tl"><span class="cv" aria-hidden="true">▶</span><span>${esc(d.name)}</span>${st?'<span class="lg-only">'+st+'</span>':''}</span><span class="nb">${!ed&&PARTS.some(p=>hasP(s,p))?`<button type="button" class="btn ghost sm" data-share="${esc(d.key)}" aria-label="Share ${esc(d.name)}">Share</button>`:''}<button type="button" class="btn ${ed?'':'ghost '}sm" data-ed="${esc(d.key)}" aria-label="${ed?'Done editing':'Edit'} ${esc(d.name)}">${ed?'Done':'Edit'}</button></span></div>${open?(ed?form:view):''}</div></div>`}
+ $('main').innerHTML=`${ed0()}${xlPanel()}<div class="bar"><h2>Selections</h2><select id="yr" aria-label="Liturgical year">${YEARS.map(y=>`<option value="${y.Y}"${y.Y===yearSel?' selected':''}>${y.Y}–${String(y.Y+1).slice(2)}, Year ${y.cyc}</option>`).join('')}</select><span class="count">${picked} of ${yr.days.length} days chosen</span><input type="search" class="search" id="q" placeholder="Find a Sunday, month, date or song" aria-label="Find a Sunday" value="${esc(q)}">${nextDay&&nextDay.ly===yearSel?'<button class="btn ghost" type="button" id="jump">Next<span class="lg"> Sunday</span></button>':''}</div>${loaded.s?html:'<p class="empty">Loading selections…</p>'}`;
+ $('yr').onchange=e=>{yearSel=+e.target.value;render()};
+ const qi=$('q');qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};
+ $('jump')?.addEventListener('click',()=>goDay(nextDay.key));
+ $('main').querySelectorAll('.day .hd').forEach(h=>h.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label'))return;const el=h.closest('.day'),k=el.dataset.k;if(selEdit.has(k))return;if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);const y=$('main').scrollTop;render();$('main').scrollTop=y;touch()}));
+ if(jumpPending&&loaded.s&&nextDay){jumpPending=false;requestAnimationFrame(()=>goDay(nextDay.key))}
+ $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareDay(b.dataset.share));
+ $('main').querySelectorAll('[data-chk]').forEach(b=>b.onclick=openChecks);
+ $('main').querySelectorAll('[data-ea]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();lineAct(b.dataset.ea,b.closest('.day').dataset.k,b.dataset.pf)});
+ $('main').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed;if(selEdit.has(k))selEdit.delete(k);else{selEdit.add(k);OPEN.add(k)}if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();const y=$('main').scrollTop;render();$('main').scrollTop=y});
+ $('main').querySelectorAll('.day').forEach(el=>{const seen=e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f&&AUTO.delete(el.dataset.k+'|'+f))t.classList.remove('auto')};el.addEventListener('input',seen);el.addEventListener('focusout',seen)});
+ $('main').querySelectorAll('.day').forEach(el=>el.addEventListener('change',async e=>{const t=e.target,k=el.dataset.k,f=t.dataset.f;if(!f)return;t._dirty=false;const cs={...(SEL.get(k)||{})};
+  if(t.value==='+new'){t.value=cs[f]||'';return edit(null,t.dataset.p,async nid=>{cs[f]=nid;await saveSel(k,cs)})}
+  if(t._picked){t._picked=false;return}
+  {const lp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(lp&&cs[lp.f+'_i'])cs[lp.f+'_i']=''}
+  if(t.type==='checkbox')cs[f]=t.checked?'Yes':'';else cs[f]=t.tagName==='SELECT'?t.value:/_t$/.test(f)?unsfa(norm(t.value)).replace(/\.$/,''):norm(t.value);
+  const hp=PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'));if(hp&&cs[f]){const m=hymnMemo()[(f===hp.f?'t:':'h:')+cs[f].toLowerCase()];if(m)for(const[x,y]of[['',m.t],['_h',m.h],['_n',m.n],['_t',m.sf],['_k',m.k],['_a',m.a]])if(y&&!cs[hp.f+x]){cs[hp.f+x]=y;AUTO.add(k+'|'+hp.f+x);const el2=el.querySelector(`[data-f="${hp.f+x}"]`);if(el2){el2.value=x==='_t'?sfa(y):y;el2.classList.add('auto')}}}
+  if(t.tagName==='SELECT'){const o=ORD.get(t.value),ki=el.querySelector(`[data-f="${f}_k"]`);if(ki)ki.placeholder=o?.key||'Key';
+   // the key last used for this setting on another day, else its usual key
+   if(o&&!cs[f+'_k']){const last=[...SEL.keys()].sort().reverse().find(k2=>k2!==k&&SEL.get(k2)[f]===t.value&&SEL.get(k2)[f+'_k']),kv=last?SEL.get(last)[f+'_k']:o.key||'';if(kv){cs[f+'_k']=kv;AUTO.add(k+'|'+f+'_k');if(ki){ki.value=kv;ki.classList.add('auto')}}}}
+  const pp=PARTS.find(p=>f===p.f||f===p.f+'_h'),nn=pp&&nearSame(k,pp,cs);
+  try{await saveSel(k,cs);toast(nn?'Saved. Heads-up: '+rwText(nn).replace(/^Also/,'also')+'.':'Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}));
+ bindXl()}
+
+/* ---------- status chips ---------- */
+function cloud(state,txt){$('cloudDot').className='dot '+state;$('cloudTxt').textContent=txt}
+function xlChip(){const m=meta;let t='Sheet not synced yet',st='';
+ if(m&&m.at){t='Sheet synced '+ago(m.at);st=(Date.now()-Date.parse(m.at)<36e5)?'on':''}
+ $('xlDot').className='dot '+st;const sp=t.indexOf(' ');$('xlTxt').innerHTML=esc(t.slice(0,sp))+'<span class="lg">'+esc(t.slice(sp))+'</span>'}
+const ago=s=>{const m=Math.round((Date.now()-Date.parse(s))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+let showXl=false;$('xlChip').onclick=()=>{showXl=!showXl;render()};
+function xlPanel(){if(!showXl)return'';const url=canEdit&&meta&&/^https:\/\/docs\.google\.com\//.test(meta.sheet||'')?meta.sheet:'';
+ return`<div class="xl"><div><b>Google Sheet sync.</b> ${meta&&meta.at?'Last synced '+esc(ago(meta.at))+(meta.msg?': '+esc(meta.msg):'')+'.':'It hasn’t run yet.'}</div>${meta&&meta.clashes&&meta.clashes.length?'<div><b>Recent clashes</b> (this app’s value was kept; the sheet’s is saved in its _history tab):<ul>'+meta.clashes.slice(-5).map(c=>'<li>'+esc(c.title)+' · '+esc(c.field)+': the sheet had “'+esc(c.excel)+'”, kept “'+esc(c.phone)+'”</li>').join('')+'</ul></div>':''}<div>Your edits here are saved to the cloud straight away. The sheet picks them up within 15 minutes, and sends its own changes back the same way. In the sheet, Song Selection → Sync now does it at once.</div>${url?`<div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open the Google Sheet</a></div>`:''}</div>`}
+function bindXl(){}
+
+/* ---------- cloud ---------- */
+function authChip(){const u=window.MO_AUTH?.user;$('authChip').textContent=!window.MO_AUTH?'View only':u?(canEdit?'Editing as '+(u.displayName||u.email).split(' ')[0]:'View only ('+u.email+')'):'Sign in to edit';$('authChip').title=u?'Tap to sign out':'Sign in with Google to edit'}
+$('authChip').onclick=async()=>{const A=window.MO_AUTH;if(!A)return;try{if(A.user){await A.signOut();toast('Signed out. The lists stay readable.')}else await A.signIn()}catch(e){toast('Sign-in failed: '+(e.code||e.message))}};
+window.addEventListener('mo-auth',()=>{canEdit=!!window.MO_AUTH?.canEdit;document.body.classList.toggle('ro',!canEdit);if(!canEdit){reord=false;selEdit.clear()}authChip();softRender()});
+window.addEventListener('mo-write-error',e=>toast('Not saved: '+(e.detail?.code||e.detail?.message||'error')));
+document.body.classList.add('ro');
+async function boot(){renderTabs();render();loadSongs();for(let i=0;i<100&&!window.claude;i++)await new Promise(r=>setTimeout(r,50));if(window.MO_AUTH){canEdit=!!window.MO_AUTH.canEdit;document.body.classList.toggle('ro',!canEdit);authChip()}
+ const timer=setTimeout(()=>{if(!fresh.o)cloud('off','Can’t reach the cloud yet')},10000);
+ db=await (window.claude?.use?.('db')??null);
+ if(!db){clearTimeout(timer);cloud('off','Can’t load the data');loaded.o=loaded.s=true;render();}
+ else{
+  db.collection('ordinaries').onSnapshot(s=>{ORD.clear();for(const d of s.docs)ORD.set(d.id,d.data());loaded.o=true;if(!s.metadata.fromCache){fresh.o=true;clearTimeout(timer);cloud('on','Live')}renderTabs();if(!$('back').classList.contains('open')||tab==='Selections')softRender()},e=>cloud('off','Cloud error: '+e.code));
+  db.collection('selections').onSnapshot(s=>{SEL.clear();for(const d of s.docs)SEL.set(d.id,d.data());const first=!loaded.s;loaded.s=true;if(first)setTimeout(checkFill,0);if(!s.metadata.fromCache){fresh.s=true}softRender()},e=>cloud('off','Cloud error: '+e.code));
+  db.doc('meta/checks').onSnapshot(s=>{CHK=s.exists?{dismissed:{},...s.data()}:{dismissed:{}};checkChip();if(tab==='Selections'&&!$('back').classList.contains('open'))softRender()},()=>{});
+  db.doc('meta/sync').onSnapshot(s=>{meta=s.exists?s.data():null;xlChip();if(showXl)softRender()},()=>{});
+ }
+ xlChip();
+}
+/* ---------- sol-fa typing aid: a first space opens with "| "; space adds " : ", one backspace turns it into " | ", a second leaves the space; a note or "-" adds "." (an octave mark moves it, a space drops it); "| |" closes up ---------- */
+// Works from the value before and after each edit, so phone keyboards that don't report keys behave the same.
+const SOLF='#f-tunes, input.sol[data-f$="_t"]';
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(SOLF)){t._sv=t.value;t._sa=null;t._dirty=false}});
+// Safari skips the change event when the last edit was made by this aid, so the box would not save: send it ourselves on leaving
+document.addEventListener('focusout',e=>{const t=e.target;if(t._dirty&&t.matches&&t.matches('.day input.sol')){t._dirty=false;t.dispatchEvent(new Event('change',{bubbles:true}))}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(SOLF)||e.isComposing)return;
+ const pv=t._sv??'',nv=t.value,c=t.selectionStart,a=t._sa,put=(v,pos,auto)=>{t.value=v;t.setSelectionRange(pos,pos);t._sv=v;t._sa=auto;t._dirty=true;t.dispatchEvent(new Event('sfa-aid',{bubbles:true}))};
+ const dot=t._dot;t._sa=null;t._sv=nv;t._dot=null;
+ if(c==null||t.selectionEnd!==c)return;
+ const ins=nv.length===pv.length+1&&nv.slice(0,c-1)+nv.slice(c)===pv,ch=ins?nv[c-1]:'';
+ // once sol-fa is typed on a Sunday line, stop suggesting songs for that line (what is chosen stays)
+ if(t.matches('.day input.sol')){const dk=t.closest('.day').dataset.k,lf=t.dataset.f.replace(/_t$/,'');sgOff(dk+'|'+lf);sgOff(dk+'|'+lf+'_h')}
+ // a first space in an empty box opens the line with a bar: "| "
+ if(ch===' '&&pv.trim()===''&&nv===' ')return put('| ',2,null);
+ // a note or "-" gets a dot after it ("d." "-."), ready for the next note
+ const NOTE=/[drmfslt]/,auto=dot!=null&&dot===c-2&&nv[c-2]==='.';
+ // an octave mark (, ' ’ ¹ ₁) or the second letter of a sharp/flat (de, ta…) typed after the dot moves the dot after it
+ if(auto&&(/[,'’¹²₁₂]/.test(ch)||/[aeiou]/.test(ch))){const b=nv.slice(0,c-2)+(ch==='’'?"'":ch)+'.'+nv.slice(c);put(b,c,null);t._dot=c-1;return}
+ // a "." typed after the dot is not doubled
+ if(auto&&ch==='.')return put(pv,c-1,null),void(t._dot=c-2);
+ // a space instead drops the dot and makes the separator
+ if(auto&&ch===' '){const b=nv.slice(0,c-2)+nv.slice(c);return put(b.slice(0,c-2)+' : '+b.slice(c-2),c+1,{st:c-2,en:c+1,k:':'})}
+ // anything else after the dot (a bar line, a colon…) drops it
+ if(auto&&!NOTE.test(ch)&&ch!=='-'){const b=nv.slice(0,c-2)+nv.slice(c-1);put(b,c-1,null);return}
+ if(ch==='-'||(NOTE.test(ch)&&!/[a-z]/i.test(nv[c-2]||''))){if(nv[c]==='.')return;put(nv.slice(0,c)+'.'+nv.slice(c),c+1,null);t._dot=c;return}
+ // "| |" closes up to "||"
+ if(ch==='|'){const m=nv.slice(0,c).match(/\|( *:? *)\|$/);if(m&&m[1])return put(nv.slice(0,c-1-m[1].length)+'|'+nv.slice(c),c-m[1].length,null)}
+ // a second space right after the added separator is dropped
+ if(a&&nv.length===pv.length+1&&c===a.en+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv)return put(pv,a.en,a);
+ // a space typed after a note and its single space (left by a double backspace) makes the separator too
+ if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=3&&nv[c-2]===' '&&!/[\s:]/.test(nv[c-3]))return put(nv.slice(0,c-2)+' : '+nv.slice(c),c+1,{st:c-2,en:c+1,k:':'});
+ // a space typed after a note or a bar line (so a line can start "| : s")
+ if(nv.length===pv.length+1&&nv[c-1]===' '&&nv.slice(0,c-1)+nv.slice(c)===pv&&c>=2&&!/[\s:]/.test(nv[c-2]))return put(nv.slice(0,c-1)+' : '+nv.slice(c),c+2,{st:c-1,en:c+2,k:':'});
+ // backspace right after a separator this aid added
+ if(a&&nv.length===pv.length-1&&c===a.en-1&&pv.slice(0,c)+pv.slice(c+1)===nv){
+  if(a.k===':'&&pv[a.st-1]==='|')return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null);
+  if(a.k===':')return put(pv.slice(0,a.st)+' | '+pv.slice(a.en),a.en,{st:a.st,en:a.en,k:'|'});
+  return put(pv.slice(0,a.st)+' '+pv.slice(a.en),a.st+1,null)}});
+// auto-save on leaving a box: if what it shows differs from what is saved, save it (covers browsers that skip "change")
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.matches||!t.matches('.day [data-f]')||t.type==='checkbox'||t.tagName==='SELECT')return;const el=t.closest('.day'),k=el&&el.dataset.k,f=t.dataset.f;if(!k||!f)return;
+ setTimeout(()=>{if(!t.isConnected||t._picked)return;const sv=(SEL.get(k)||{})[f]||'',v=/_t$/.test(f)?unsfa(norm(t.value)).replace(/\.$/,''):norm(t.value);if(v!==sv)t.dispatchEvent(new Event('change',{bubbles:true}))},60)});
+/* ---------- songs from the books (songs.json, made from the compendium by tools/songs_json.py) ---------- */
+let SONGS=null,POSS=[],MERGED={},SBUILT='',CHK={dismissed:{}},CK=new Set();const SBY=new Map();
+const nt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function loadSongs(){try{const j=await(await fetch('songs.json')).json();SONGS=j.songs;POSS=j.possible||[];MERGED=j.merged||{};SBUILT=j.built||'';for(const x of SONGS){x._t=nt(x.t);x._a=[x.t,...(x.o||[])].map(nt);x._n=nt([x.t,...(x.o||[]),x.f||''].join(' '));SBY.set(x.i,x)}if(!$('back').classList.contains('open'))softRender();checkChip()}catch(e){console.warn('songs.json',e)}}
+const songOf=i=>SBY.get(MERGED[i]||i);
+const songNo=x=>x.h1?x.h1[0]:x.h2?'H2-'+x.h2[0].replace(/^0+/,''):''; // Hymnal 1 numbers are written plain, Hymnal 2 as H2-190
+const songRef=x=>[x.h1&&'H1 '+x.h1.join(', '),x.h2&&'H2 '+x.h2.map(v=>v.replace(/^0+/,'')).join(', '),x.c&&'CHB '+x.c,x.s&&'Choir list'].filter(Boolean).join(' · ');
+const dupOf=x=>POSS.filter(m=>m.a===x.i||m.b===x.i).map(m=>songOf(m.a===x.i?m.b:m.a)).filter(Boolean);
+function byNumber(q,plainIsH1){const m=nt(q).match(/^(h1|h2|chb)?\s*0*(\d+\s?[a-z]?)$/);if(!m)return null;const z=m[2].replace(/\s/g,'').toUpperCase(),eq=v=>String(v).toUpperCase().replace(/^0+/,'')===z,out=[];
+ for(const x of SONGS){if((!m[1]||m[1]==='h1')&&(x.h1||[]).some(eq))out.push([0,x]);else if((m[1]==='h2'||(!m[1]&&!plainIsH1))&&(x.h2||[]).some(eq))out.push([m[1]?0:1,x]);else if((m[1]==='chb'||(!m[1]&&!plainIsH1))&&String(x.c||'').split(/\s*,\s*/).some(eq))out.push([m[1]?0:2,x])}
+ return out.sort((a,b)=>a[0]-b[0]).map(a=>a[1])}
+function searchSongs(q){if(!SONGS)return[];const n=nt(q);if(!n)return[];const bn=byNumber(q,false);if(bn)return bn.slice(0,15);
+ const w=n.split(' '),out=[];for(const x of SONGS){if(!w.every(t=>x._n.includes(t)))continue;out.push([x._t.startsWith(n)?0:x._a.some(a=>a.startsWith(n))?1:x._t.includes(n)?2:3,x])}
+ return out.sort((a,b)=>a[0]-b[0]||a[1].t.localeCompare(b[1].t)).slice(0,15).map(a=>a[1])}
+const sameTitle=(x,t)=>t&&x._a.some(a=>a===t||(t.length>=8&&(a.startsWith(t)||t.startsWith(a))));
+// which book song a Sunday's line is: the saved link, else its hymn no. and title
+function linkOf(s,p){if(!SONGS)return{};const i=s[p.f+'_i'];if(i==='none')return{none:1};if(i){const x=songOf(i);return x?{x}:{err:'gone',cands:[]}}
+ const t=nt(s[p.f]),hn=norm(s[p.f+'_h']);
+ if(hn){const bn=byNumber(hn,true);if(bn&&bn.length){const ok=bn.filter(x=>sameTitle(x,t));if(ok.length===1||(!t&&bn.length===1))return{x:ok[0]||bn[0]};return{err:'mismatch',bn,cands:[...bn,...SONGS.filter(x=>sameTitle(x,t)).slice(0,4)]}}}
+ if(!t)return{err:'nofound',cands:[]};
+ const ex=SONGS.filter(x=>x._a.includes(t));if(ex.length===1&&!hn)return{x:ex[0]};if(ex.length>1)return{err:'many',cands:ex};
+ const lo=SONGS.filter(x=>sameTitle(x,t));if(lo.length===1&&!hn)return{x:lo[0]};return{err:'nofound',cands:lo.length?lo.slice(0,6):searchSongs(s[p.f]).slice(0,4)}}
+function tuneHint(s,p){const r=linkOf(s,p),tu=r.x&&r.x.tu;return tu&&tu.length>1?'Tune: '+tu.map(x=>x[0]).join(' / '):'Tune name'}
+// what needs a look: Sunday songs not found, doubtful or ambiguous, and possible duplicates in the books
+function checks(){const L=[];if(!SONGS)return L;const seen=new Set();
+ for(const[k,s]of[...SEL].sort())for(const p of PARTS){if(!p.h||!(s[p.f]||s[p.f+'_h'])||(p.k==='Psalm'&&!s[p.f+'_h']&&!s[p.f+'_i']))continue;const r=linkOf(s,p);
+  if(r.err){const key=[k,p.f,r.err,nt(s[p.f]),s[p.f+'_h']||''].join('|');if(!CHK.dismissed[key])L.push({key,k,p,s,kind:r.err,r})}
+  else if(r.x)for(const m of POSS)if((m.a===r.x.i||m.b===r.x.i)){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m,k,p,s})}}}
+ for(const m of POSS){const key='dup|'+m.a+'|'+m.b;if(!CHK.dismissed[key]&&!seen.has(key)){seen.add(key);L.push({key,kind:'dup',m})}}
+ return L}
+function checkChip(){const n=checks().length,c=$('chkChip');if(!c)return;c.hidden=!n;$('chkN').textContent=n}
+function ckText(c){const nm=c.k?`${esc(fmtDay(c.k.slice(0,10)).dm)} · ${esc(c.p.label)}: `:'',ti=esc(c.s?c.s[c.p.f]||'':''),hn=esc(c.s?c.s[c.p.f+'_h']||'':'');
+ if(c.kind==='mismatch')return`${nm}hymn no. <b>${hn}</b> is “${esc(c.r.bn.map(x=>x.t).join('” or “'))}” in the books, but the title says “${ti}”.`;
+ if(c.kind==='many')return`${nm}“${ti}” fits ${c.r.cands.length} different songs in the books. Which one was it?`;
+ if(c.kind==='gone')return`${nm}“${ti}” was linked to a song that is no longer in the compendium.`;
+ if(c.kind==='nofound')return`${nm}“${ti||hn}” isn’t in the books${c.r.cands.length?'. Closest:':'.'}`;
+ const a=songOf(c.m.a),b=songOf(c.m.b);return`${c.k?nm:''}<b>${esc(a?a.t:c.m.ea)}</b> (${esc(c.m.ea)}) and <b>${esc(b?b.t:c.m.eb)}</b> (${esc(c.m.eb)}) may be the same song: ${esc(c.m.why)}${[typeof c.m.lm==='number'&&`lyrics ${c.m.lm}% alike`,typeof c.m.tm==='number'&&`titles ${c.m.tm}% alike`].filter(Boolean).map((t,i,a)=>(i?'':' (')+t+(i===a.length-1?')':'')).join(', ')}.`}
+function openChecks(){const L=checks();
+ const item=(c,n)=>`<div class="cki">${c.kind==='dup'?'<div class="ckw">Possible duplicate in the books</div>':''}<p>${ckText(c)}</p>${canEdit?`<div class="actions">${c.kind==='dup'?'':(c.r.cands||[]).slice(0,5).map((x,j)=>`<button type="button" class="btn ghost" data-use="${n}|${j}">Use ${esc(songRef(x)||'')} ${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-none="${n}">Not in the books</button>`}<button type="button" class="btn ghost" data-later="${n}">${c.kind==='dup'?'Noted':'Later'}</button></div>`:''}</div>`;
+ $('panel').innerHTML=`<h3>To check (${L.length})</h3><p style="margin:0;color:var(--mute)">Songs from your Sundays that don’t match the books cleanly, and songs the books may hold twice.${canEdit?' Pick the right song, mark it as not in the books, or set it aside.':' Sign in to resolve them.'} Same-song decisions are made in song-catalogue.xlsx, then the compendium is rebuilt.${SBUILT?' Song list built '+esc(SBUILT)+'.':''}</p><div class="ckl">${L.length?L.map(item).join(''):'<p>Nothing to check.</p>'}</div><div class="actions" style="margin-top:14px"><button class="btn" type="button" id="ckClose">Close</button></div>`;
+ $('back').classList.add('open');$('ckClose').onclick=close;
+ const later=async c=>{CHK.dismissed[c.key]=new Date().toISOString().slice(0,10);await db.doc('meta/checks').set({dismissed:CHK.dismissed,updatedAt:new Date().toISOString()})};
+ $('panel').querySelectorAll('[data-later]').forEach(b=>b.onclick=async()=>{await later(L[+b.dataset.later]);openChecks()});
+ $('panel').querySelectorAll('[data-none]').forEach(b=>b.onclick=async()=>{const c=L[+b.dataset.none],cs={...(SEL.get(c.k)||{})};cs[c.p.f+'_i']='none';await saveSel(c.k,cs);openChecks()});
+ $('panel').querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{const[n,j]=b.dataset.use.split('|').map(Number),c=L[n],x=c.r.cands[j],cs={...(SEL.get(c.k)||{})};applySong(cs,c.k,c.p,x);await saveSel(c.k,cs);toast('Linked to '+x.t+'.');openChecks()})}
+$('chkChip').onclick=openChecks;
+// choosing a book song fills its line; what the choir used before (tune, sol-fa, key, artist) wins over the book
+function applySong(cs,k,p,x,keepTitle){const M=hymnMemo(),me=M['i:'+x.i]||M['t:'+x.t.toLowerCase()]||{},tu=x.tu||[],one=tu.length===1?tu[0]:null;
+ const v={'':keepTitle&&cs[p.f]?cs[p.f]:x.t,'_h':songNo(x),'_i':x.i,'_n':me.n||(one?one[0]:''),'_t':me.sf||(one?one[1]:''),'_k':me.k||'','_a':me.a||''};
+ for(const suf in v){const old=cs[p.f+suf]||'';cs[p.f+suf]=v[suf];if(suf!=='_i'&&v[suf]&&v[suf]!==old)AUTO.add(k+'|'+p.f+suf);else AUTO.delete(k+'|'+p.f+suf)}return v}
+function applyMemo(cs,k,p,me){const v={'':me.t,'_h':me.h,'_n':me.n,'_t':me.sf,'_k':me.k,'_a':me.a,'_i':''};for(const suf in v){const old=cs[p.f+suf]||'';cs[p.f+suf]=v[suf]||'';if(suf!=='_i'&&v[suf]&&v[suf]!==old)AUTO.add(k+'|'+p.f+suf);else AUTO.delete(k+'|'+p.f+suf)}return v}
+/* suggestion list under the title and hymn no. boxes */
+// suggestions turned off for one box on one Sunday ("day|field"), remembered on this device
+const SGOFF=new Set(JSON.parse(localStorage.getItem('ss-sgoff')||'[]'));const sgOff=key=>{if(SGOFF.has(key))return;SGOFF.add(key);try{localStorage.setItem('ss-sgoff',JSON.stringify([...SGOFF].slice(-500)))}catch(e){}};
+const SG=document.createElement('div');SG.id='sugg';SG.setAttribute('role','listbox');document.body.appendChild(SG);let sgIn=null,sgL=[],sgOn=-1;
+const sgPart=inp=>{const f=inp.dataset.f||'';return PARTS.find(p=>p.h&&(f===p.f||f===p.f+'_h'))};
+function sgShow(inp){const p=sgPart(inp),q=inp.value.trim(),dk=inp.closest('.day')?.dataset.k;if(!p||!q||p.k==='Psalm'||inp._sgHid||SGOFF.has(dk+'|'+inp.dataset.f)){sgHide();return}sgIn=inp;
+ const M=hymnMemo(),books=searchSongs(q),n=nt(q),seenT=new Set(books.flatMap(x=>x._a));
+ const mine=Object.entries(M).filter(([k,x])=>k.startsWith('t:')&&!seenT.has(nt(x.t))&&(nt(x.t).includes(n)||nt(x.h)===n)).slice(0,6).map(([,x])=>({me:x}));
+ const lastSung=x=>{let b='';for(const[k2,s2]of SEL)if(PARTS.some(pp=>pp.h&&s2[pp.f+'_i']===x.i&&s2[pp.f+'_s']!=='Yes')&&k2>b)b=k2;return b};
+ sgL=[...books.map(x=>({x})),...mine];if(!sgL.length){sgHide();return}sgOn=-1;SG.dataset.mode='';
+ const up=false,off='<div class="sgi sgx" role="option" data-i="-1">(x) Hide suggestions</div>';
+ SG.innerHTML=(up?'':off)+(books.length?'<div class="sgh">From the books</div>':'')+sgL.map((o,i)=>{if(o.x){const x=o.x,ls=lastSung(x),d=dupOf(x);return`${i===books.length&&mine.length?'<div class="sgh">Entered before</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([songRef(x),(x.tu||[]).map(t=>t[0]).join(' / '),(x.se||[]).join(', '),ls&&'sung '+fmtDay(ls.slice(0,10)).dm].filter(Boolean).join(' · '))}${d.length?` <span class="dw">· ⚠ may be the same as ${esc(d.map(y=>y.t+' ('+songRef(y)+')').join(', '))}</span>`:''}</small></div>`}
+  const x=o.me;return`${i===books.length?'<div class="sgh">Entered before (not found in the books)</div>':''}<div class="sgi" role="option" data-i="${i}"><b>${esc(x.t)}</b><small>${esc([x.h,x.n,x.k&&'Key '+x.k,x.a].filter(Boolean).join(' · '))}</small></div>`}).join('')+(up?off:'');
+ sgPlace(inp)}
+// below the box when there's room, else above it; never over it. Uses the visible area (phone keyboards shrink it)
+function sgPlace(inp){const r=inp.getBoundingClientRect(),vv=window.visualViewport,vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight,vw=vv?vv.width:innerWidth;
+ const w=Math.max(r.width,Math.min(420,vw-16)),left=Math.min(r.left,vw-w-8),below=vt+vh-r.bottom-8,above=r.top-vt-8,dn=below>=180||below>=above;
+ SG.style.left=Math.max(8,left)+'px';SG.style.width=w+'px';SG.style.bottom='';SG.style.maxHeight=Math.max(90,Math.min(dn?below:above,vh*.46))-4+'px';SG.classList.add('open');
+ SG.style.top=(dn?r.bottom+4:r.top-4-SG.offsetHeight)+'px'}
+window.visualViewport&&visualViewport.addEventListener('resize',()=>{if(sgIn&&SG.classList.contains('open'))sgPlace(sgIn)});
+function sgHide(){SG.classList.remove('open');SG.dataset.mode='';sgIn=null;sgL=[]}
+async function sgPick(i){const inp=sgIn;if(i<0&&inp){inp._sgHid=true;sgHide();return}const o=sgL[i];if(!o||!inp)return;const el=inp.closest('.day'),k=el.dataset.k,p=sgPart(inp),cs={...(SEL.get(k)||{})};
+ const v=o.x?applySong(cs,k,p,o.x):applyMemo(cs,k,p,o.me);sgHide();
+ for(const suf in v){const e2=el.querySelector(`[data-f="${p.f+suf}"]`);if(!e2)continue;e2.value=suf==='_t'?sfa(cs[p.f+suf]):cs[p.f+suf];e2._picked=true;e2.classList.toggle('auto',AUTO.has(k+'|'+p.f+suf))}
+ {const e3=el.querySelector(`[data-f="${p.f}_n"]`);if(e3)e3.placeholder=tuneHint(cs,p)}
+ const nn=nearSame(k,p,cs);try{await saveSel(k,cs);toast(nn?'Saved. Heads-up: '+rwText(nn).replace(/^Also/,'also')+'.':'Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}
+const sgFor=t=>t&&t.matches&&t.matches('.day input.ht, .day input.hno');
+document.addEventListener('input',e=>{e.target._picked=false;if(sgFor(e.target))sgShow(e.target);else if(tnFor(e.target))tnShow(e.target)});
+document.addEventListener('focusin',e=>{if(sgFor(e.target)&&e.target.value)sgShow(e.target);else if(tnFor(e.target)&&e.target.value)tnShow(e.target)});
+/* tune-name suggestions: tunes in the books, plus tunes typed on earlier Sundays */
+const tnFor=t=>t&&t.matches&&t.matches('.day input.tnm');
+function tuneList(){const m=new Map(),add=(n,sf,a,src)=>{n=norm(n);if(!n)return;const k=nt(n),o=m.get(k);if(!o)m.set(k,{n,sf:sf||'',a:a||'',src,c:1});else{o.c++;if(!o.sf&&sf)o.sf=sf;if(!o.a&&a)o.a=a}};
+ for(const[,x]of SEL)for(const p of PARTS)if(p.h&&x[p.f+'_n'])add(x[p.f+'_n'],x[p.f+'_t'],x[p.f+'_ta'],'sung');
+ for(const x of SONGS||[])for(const t of x.tu||[])add(t[0],t[1],'','books');return[...m.values()]}
+function tnShow(inp){const q=nt(inp.value);if(!q||inp._sgHid){sgHide();return}const w=q.split(' ');
+ sgL=tuneList().filter(o=>{const n=nt(o.n);return w.every(t=>n.includes(t))}).sort((a,b)=>(nt(b.n).startsWith(q)-nt(a.n).startsWith(q))||(a.src===b.src?0:a.src==='sung'?-1:1)||b.c-a.c||a.n.localeCompare(b.n)).slice(0,12).map(o=>({tn:o}));
+ if(!sgL.length||(sgL.length===1&&sgL[0].tn.n===norm(inp.value))){sgHide();return}sgIn=inp;sgOn=-1;SG.dataset.mode='tune';
+ SG.innerHTML='<div class="sgi sgx" role="option" data-i="-1">(x) Hide suggestions</div><div class="sgh">Tunes</div>'+sgL.map((o,i)=>`<div class="sgi" role="option" data-i="${i}"><b>${esc(o.tn.n)}</b><small>${esc([o.tn.a,o.tn.src==='sung'?'used before':'from the books',o.tn.sf&&sfa(o.tn.sf).slice(0,40)+(o.tn.sf.length>40?'…':'')].filter(Boolean).join(' · '))}</small></div>`).join('');sgPlace(inp)}
+async function tnPick(i){const inp=sgIn;if(i<0&&inp){inp._sgHid=true;sgHide();return}const o=sgL[i]&&sgL[i].tn;if(!o||!inp)return;sgHide();const el=inp.closest('.day'),k=el.dataset.k,lf=inp.dataset.f.replace(/_n$/,''),cs={...(SEL.get(k)||{})};
+ cs[lf+'_n']=o.n;inp.value=o.n;inp._picked=true;for(const[x,v]of[['_t',o.sf],['_ta',o.a]])if(v&&!cs[lf+x]){cs[lf+x]=v;AUTO.add(k+'|'+lf+x);const e2=el.querySelector(`[data-f="${lf+x}"]`);if(e2){e2.value=x==='_t'?sfa(v):v;e2.classList.add('auto')}}
+ try{await saveSel(k,cs);toast('Saved for '+fmtDay(k.slice(0,10)).dm)}catch(er){toast('Could not save: '+(er.message||er.code))}}
+document.addEventListener('focusout',e=>{if(e.target._sgHid)e.target._sgHid=false;if(e.target===sgIn)setTimeout(()=>{if(document.activeElement!==sgIn)sgHide()},120)});
+document.addEventListener('keydown',e=>{if(!sgIn||e.target!==sgIn||!SG.classList.contains('open'))return;const it=SG.querySelectorAll('.sgi');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sgOn=(sgOn+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((x,j)=>x.classList.toggle('on',j===sgOn));it[sgOn].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&sgOn>=0){e.preventDefault();const i=+it[sgOn].dataset.i;if(SG.dataset.mode==='tune')tnPick(i);else sgPick(i)}else if(e.key==='Escape')sgHide()});
+SG.addEventListener('pointerdown',e=>{if(e.target.closest('.sgi'))e.preventDefault()});
+SG.addEventListener('mousedown',e=>e.preventDefault());
+// swallow the rest of the tap after a pick, so it never lands on the box under the list
+let sgSwallow=0;['click','pointerup','touchend','mouseup'].forEach(ev=>document.addEventListener(ev,e=>{if(Date.now()<sgSwallow&&!SG.contains(e.target)){e.preventDefault();e.stopPropagation()}},true));
+SG.addEventListener('click',e=>{const it=e.target.closest('.sgi');if(!it)return;e.preventDefault();e.stopPropagation();sgSwallow=Date.now()+450;const i=+it.dataset.i;if(SG.dataset.mode==='tune')tnPick(i);else sgPick(i)});
+$('main').addEventListener('scroll',()=>{if(sgIn&&SG.classList.contains('open'))sgPlace(sgIn)},{passive:true});
+/* ---------- fill-in link: opens with songs ready to review and save ---------- */
+let fillOpen=false;
+function readFill(){const m=location.hash.match(/^#fill=([A-Za-z0-9_\-]+)/);if(!m)return null;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const j=JSON.parse(decodeURIComponent(escape(b)));return(Array.isArray(j)?j:[j]).filter(x=>x&&x.k&&x.s)}catch(e){return null}}
+function fillLine(p,v){if(!p.h)return'';const t=[v[p.f+'_h'],v[p.f]].filter(Boolean).join(' · ');return t+(v[p.f+'_n']?' ('+v[p.f+'_n']+')':'')+(v[p.f+'_a']?' – '+v[p.f+'_a']:'')+(v[p.f+'_k']?' · Key '+v[p.f+'_k']:'')}
+function checkFill(){const F=readFill();if(!F||!F.length||!loaded.s)return;fillOpen=true;
+ const body=F.map(x=>{const d=ALLDAYS.find(y=>y.key===x.k),cur=SEL.get(x.k)||{},nx={...cur,...x.s};
+  const rows=PARTS.filter(p=>p.h&&Object.keys(x.s).some(f=>f===p.f||f.startsWith(p.f+'_'))).map(p=>{const was=fillLine(p,cur),now=fillLine(p,nx);return`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#ddd)"><span style="color:var(--mute);font-size:13px;font-weight:600">${esc(PL(p,nx))}</span><span>${esc(now)}${was&&was!==now?`<br><s style="color:var(--mute)">${esc(was)}</s>`:''}</span></div>`}).join('');
+  return`<h4 style="margin:12px 0 6px">${esc(d?d.name:x.k)} · ${esc(fmtDay(x.k.slice(0,10)).dm)}</h4><div>${rows}</div>${x.s.notes?`<p>${esc(x.s.notes)}</p>`:''}`}).join('');
+ $('panel').innerHTML=`<h3>Songs to add</h3><p style="margin:0;color:var(--mute)">Check them, then tap Save. Only these parts change; anything crossed out is replaced.</p>${body}<div class="actions" style="margin-top:14px">${canEdit?'<button class="btn" type="button" id="fillSave">Save</button>':'<button class="btn" type="button" id="fillIn">Sign in to save</button>'}<button class="btn ghost" type="button" id="fillNo">Not now</button></div>`;
+ $('back').classList.add('open');
+ const done=()=>{fillOpen=false;history.replaceState(null,'',location.pathname+location.search);close()};
+ $('fillNo').onclick=done;
+ $('fillIn')?.addEventListener('click',()=>window.MO_AUTH?.signIn().catch(e=>toast('Sign-in failed: '+(e.code||e.message))));
+ $('fillSave')?.addEventListener('click',async()=>{try{for(const x of F)await saveSel(x.k,{...(SEL.get(x.k)||{}),...x.s});const d=ALLDAYS.find(y=>y.key===F[0].k);if(d){tab='Selections';yearSel=d.ly;renderTabs()}done();toast('Saved '+F.length+(F.length===1?' Sunday':' Sundays')+'.');setTimeout(()=>goDay(F[0].k),300)}catch(e){toast('Could not save: '+(e.message||e.code))}})}
+window.addEventListener('hashchange',checkFill);window.addEventListener('mo-auth',()=>{if(fillOpen)checkFill()});
+/* Clear (with Undo until another box is edited or the day is left) and Copy into an empty line, on this day or another day open for editing */
+const keepY=()=>{const y=$('main').scrollTop;render();$('main').scrollTop=y};
+async function lineAct(act,k,pf){const p=PARTS.find(x=>x.f===pf);if(!p)return;if(!canEdit)return toast('Sign in to edit.');
+ // let a box being left finish its auto-save first, so nothing typed is lost or copied stale
+ const a=document.activeElement;if(a&&a.matches&&a.matches('.day [data-f]'))a.blur();await new Promise(r=>setTimeout(r,180));
+ const cs={...(SEL.get(k)||{})};
+ if(act==='clear'){const v={};for(const x of SUF(p)){v[x]=cs[p.f+x]||'';cs[p.f+x]='';AUTO.delete(k+'|'+p.f+x)}UNDO={k,f:p.f,v};
+  try{await saveSel(k,cs);toast('Cleared '+p.label+'. Tap Undo clear to bring it back.')}catch(er){UNDO=null;toast('Could not save: '+(er.message||er.code))}return keepY()}
+ if(act==='undo'){if(!UNDO||UNDO.k!==k||UNDO.f!==p.f)return keepY();if(lineFilled(cs,p)){UNDO=null;toast('That line has been filled again, so it was not restored.');return keepY()}
+  for(const x of SUF(p))cs[p.f+x]=UNDO.v[x]||'';UNDO=null;try{await saveSel(k,cs);toast('Restored '+p.label+'.')}catch(er){toast('Could not save: '+(er.message||er.code))}return keepY()}
+ if(act==='copy'){UNDO=null;COPY={k,f:p.f,kd:kindOf(p)};const n=[...selEdit].reduce((t,k2)=>t+PARTS.filter(q=>kindOf(q)===kindOf(p)&&!(k2===k&&q.f===p.f)&&!lineFilled(SEL.get(k2)||{},q)).length,0);
+  toast(n?'Tap Paste here on an empty line. Open Edit on another day to copy there.':kindOf(p)==='hymn'?'No empty song line to paste into. Open Edit on another day.':'Open Edit on another day to copy this '+p.label+' there.');return keepY()}
+ if(act==='cancel'){COPY=null;return keepY()}
+ if(act==='paste'){const C=COPY;COPY=null;if(!C)return keepY();const sp=PARTS.find(x=>x.f===C.f),src=SEL.get(C.k)||{};
+  if(lineFilled(cs,p)){toast(p.label+' is not empty, so nothing was copied.');return keepY()}
+  if(!lineFilled(src,sp)){toast(sp.label+' is empty now, so nothing was copied.');return keepY()}
+  for(const x of SUF(p))cs[p.f+x]=src[sp.f+x]||'';
+  try{await saveSel(k,cs);toast('Copied '+sp.label+(C.k!==k?' ('+fmtDay(C.k.slice(0,10)).dm+')':'')+' to '+p.label+'.',async()=>{const c2={...(SEL.get(k)||{})};for(const x of SUF(p))c2[p.f+x]='';await saveSel(k,c2);toast('Copy undone.');keepY()})}catch(er){toast('Could not save: '+(er.message||er.code))}return keepY()}}
+// editing any box (or a box on another day) ends the chance to undo a clear; Escape stops copying
+const dropUndo=()=>{if(!UNDO)return;UNDO=null;document.querySelectorAll('[data-ea="undo"]').forEach(b=>b.closest('.ea')?.remove())};
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.day [data-f]'))dropUndo()},true);
+document.addEventListener('change',e=>{if(e.isTrusted&&e.target.matches&&e.target.matches('.day [data-f]'))dropUndo()},true);
+document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('.day');if(UNDO&&d&&d.dataset.k!==UNDO.k)dropUndo()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&COPY&&!(sgIn&&SG.classList.contains('open'))){COPY=null;keepY()}});
+function softRender(){const a=document.activeElement;if(a&&(a.tagName==='SELECT'||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.id!=='q')))return setTimeout(softRender,1500);const y=$('main').scrollTop;render();$('main').scrollTop=y}
+
+boot();
+}
+</script>
+</body>
+</html>
