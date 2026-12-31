@@ -43,6 +43,7 @@ for s in d['songs']:
     if tunes: row['tu'] = tunes
     if s.get('parts'): row['p'] = s['parts']
     if s.get('seasons'): row['se'] = s['seasons']
+    if s.get('meter'): row['m'] = s['meter']
     songs.append(row)
 
 pm = [{'a': m['song_a'], 'ea': m['entry_a'], 'b': m['song_b'], 'eb': m['entry_b'], 'why': m.get('why', ''),
